@@ -3,8 +3,8 @@
     <shortcut
         android:shortcutId="radar"
         android:enabled="true"
-        android:shortcutShortLabel="Rain Radar"
-        android:shortcutLongLabel="Open Live Rain Radar">
+        android:shortcutShortLabel="@string/shortcut_radar_short"
+        android:shortcutLongLabel="@string/shortcut_radar_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.skyglass.app"
@@ -13,8 +13,8 @@
     <shortcut
         android:shortcutId="aqi"
         android:enabled="true"
-        android:shortcutShortLabel="Air Quality"
-        android:shortcutLongLabel="Check Live AQI &amp; Dust">
+        android:shortcutShortLabel="@string/shortcut_aqi_short"
+        android:shortcutLongLabel="@string/shortcut_aqi_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.skyglass.app"
