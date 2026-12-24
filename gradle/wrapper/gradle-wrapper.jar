@@ -1,0 +1,7 @@
+git clone https://github.com/0556sagar/sky-glass.git
+cd sky-glass
+gradle wrapper --gradle-version 8.10.2
+git add gradlew gradlew.bat gradle/wrapper/
+git update-index --chmod=+x gradlew
+git commit -m "Add Gradle wrapper files"
+git push
