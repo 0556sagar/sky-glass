@@ -38,6 +38,9 @@ fun WeatherAnimationCanvas(
     }
     val ripples = remember { mutableStateListOf<Ripple>() }
 
+    // Animated particle/ripple loop. LaunchedEffect auto-cancels when
+    // particlesEnabled or batterySaver changes, preventing memory leaks
+    // on rotation/config-change.
     LaunchedEffect(particlesEnabled, batterySaver) {
         while (true) {
             tick += 0.016f

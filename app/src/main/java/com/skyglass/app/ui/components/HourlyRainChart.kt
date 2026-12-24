@@ -24,13 +24,14 @@ fun HourlyRainChart(
     probabilities: List<Float>,
     modifier: Modifier = Modifier
 ) {
-    if (probabilities.size < 2) return
+    if (probabilities.isEmpty() || probabilities.size < 2) return
     val haptics = LocalHapticFeedback.current
     var scrubbedIndex by remember { mutableStateOf<Int?>(null) }
 
     fun indexForX(x: Float, width: Float): Int {
         if (width <= 0f) return 0
-        val stepX = width / (probabilities.size - 1)
+        val safeSize = max(probabilities.size, 2)
+        val stepX = width / (safeSize - 1f)
         return (x / stepX).roundToInt().coerceIn(0, probabilities.lastIndex)
     }
 
@@ -60,14 +61,15 @@ fun HourlyRainChart(
                 )
             }
     ) {
-        val w = size.width
-        val h = size.height
-        val stepX = w / (probabilities.size - 1)
+        val w = size.width.coerceAtLeast(1f)
+        val h = size.height.coerceAtLeast(1f)
+        val safeSize = max(probabilities.size, 2)
+        val stepX = w / (safeSize - 1f)
         val points = probabilities.mapIndexed { idx, pct ->
             Offset(idx * stepX, h - (pct.coerceIn(0f, 100f) / 100f) * (h - 16f) - 8f)
         }
         val linePath = Path().apply {
-            moveTo(points.first().x, points.first().y)
+            if (points.isNotEmpty()) moveTo(points.first().x, points.first().y)
             for (i in 0 until points.lastIndex) {
                 val p0 = points[i]
                 val p1 = points[i + 1]

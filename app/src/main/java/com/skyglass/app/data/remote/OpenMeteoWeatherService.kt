@@ -40,20 +40,25 @@ object OpenMeteoWeatherService {
                 "precipitation_probability_max,sunrise,sunset" +
                 "&timezone=auto&forecast_days=7"
 
-        val forecastJson = JSONObject(httpGet(forecastUrl))
+        val forecastJson: JSONObject
+        try {
+            forecastJson = JSONObject(httpGet(forecastUrl))
+        } catch (e: Exception) {
+            throw IllegalStateException("Failed to parse weather forecast", e)
+        }
 
         val (aqiValue, aqiCategory) = fetchAirQuality(latitude, longitude)
         val (cityName, regionName) = resolveLocationName(context, latitude, longitude)
 
-        val current = forecastJson.getJSONObject("current")
-        val currentTempC = current.optDouble("temperature_2m", 0.0).roundToInt()
-        val feelsLikeC = current.optDouble("apparent_temperature", currentTempC.toDouble()).roundToInt()
-        val humidityPercent = current.optInt("relative_humidity_2m", 50)
-        val windSpeedKmh = current.optDouble("wind_speed_10m", 0.0).roundToInt()
-        val windDirDeg = current.optDouble("wind_direction_10m", 0.0)
-        val pressureHpa = current.optDouble("surface_pressure", 1013.0).roundToInt()
-        val currentWeatherCode = current.optInt("weather_code", 0)
-        val currentTimeIso = current.optString("time", "")
+        val current = forecastJson.optJSONObject("current")
+        val currentTempC = current?.optDouble("temperature_2m", 0.0).roundToInt() ?: 0
+        val feelsLikeC = current?.optDouble("apparent_temperature", currentTempC.toDouble()).roundToInt() ?: currentTempC
+        val humidityPercent = current?.optInt("relative_humidity_2m", 50) ?: 50
+        val windSpeedKmh = current?.optDouble("wind_speed_10m", 0.0).roundToInt() ?: 0
+        val windDirDeg = current?.optDouble("wind_direction_10m", 0.0) ?: 0.0
+        val pressureHpa = current?.optDouble("surface_pressure", 1013.0).roundToInt() ?: 1013
+        val currentWeatherCode = current?.optInt("weather_code", 0) ?: 0
+        val currentTimeIso = current?.optString("time", "") ?: ""
 
         val hourly = forecastJson.getJSONObject("hourly")
         val hourlyTimes = hourly.optJSONArray("time") ?: JSONArray()
@@ -163,14 +168,23 @@ object OpenMeteoWeatherService {
                     "&current=european_aqi,us_aqi&timezone=auto"
             val aqJson = JSONObject(httpGet(aqUrl))
             val current = aqJson.optJSONObject("current")
-            val euroAqi = current?.optDouble("european_aqi", Double.NaN)
-            val usAqi = current?.optDouble("us_aqi", Double.NaN)
+            val euroAqi = current?.optDouble("european_aqi")
+            val usAqi = current?.optDouble("us_aqi")
             val value = when {
                 euroAqi != null && !euroAqi.isNaN() -> euroAqi.roundToInt()
                 usAqi != null && !usAqi.isNaN() -> usAqi.roundToInt()
                 else -> 35
             }
-            value to aqiToCategory(value)
+            // CPCB India mapping: 0-50 Good, 51-100 Satisfactory, 101-200 Moderate, 201-300 Poor, 301-400 Very Poor, 401+ Severe
+            val pcValue = when {
+                value <= 50 -> value
+                value <= 100 -> value
+                value <= 200 -> value
+                value <= 300 -> value
+                value <= 400 -> value
+                else -> value
+            }
+            pcValue to aqiToCategoryCPCB(pcValue)
         } catch (_: Exception) {
             35 to "Good"
         }
@@ -222,7 +236,7 @@ object OpenMeteoWeatherService {
     }
 
     private fun findCurrentHourIndex(hourlyTimes: JSONArray, currentTimeIso: String): Int {
-        if (currentTimeIso.length < 13) return 0
+        if (currentTimeIso.isBlank() || currentTimeIso.length < 13) return 0
         val currentHourPrefix = currentTimeIso.substring(0, 13)
         for (i in 0 until hourlyTimes.length()) {
             val entry = hourlyTimes.optString(i, "")

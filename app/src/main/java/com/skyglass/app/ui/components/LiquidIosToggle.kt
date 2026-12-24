@@ -45,10 +45,7 @@ fun LiquidIosToggle(
             .clip(RoundedCornerShape(15.dp))
             .background(trackColor)
             .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(15.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
+            .clickable {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onCheckedChange(!checked)
             },

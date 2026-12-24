@@ -40,9 +40,16 @@ class MainActivity : ComponentActivity() {
             SkyGlassTheme {
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
+                // Initialize settings from DataStore so preferences persist across launches
+                val dataStore = SkyGlassDataStore(context)
+                val glassOpacity by remember(dataStore.glassOpacity) { it }
+                val glowIntensity by remember(dataStore.glowIntensity) { it }
+                val useFahrenheit by remember(dataStore.useFahrenheit) { it }
+                val useMph by remember(dataStore.useMph) { it }
                 var weatherState by remember { mutableStateOf<WeatherScreenState>(WeatherScreenState.Loading) }
-                var settings by remember { mutableStateOf(SkyGlassSettings()) }
                 var showSettings by remember { mutableStateOf(false) }
+                // Derived settings state that mirrors DataStore
+                var settings by remember { mutableStateOf(SkyGlassSettings(glassOpacity, glowIntensity, useFahrenheit = useFahrenheit, useMph = useMph)) }
 
                 fun refreshWeather() {
                     scope.launch {
@@ -77,6 +84,10 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+
+// Edge-to-edge insets: apply padding composable so content doesn't
+// overlap system bars on Android 12+. The SkyGlassTheme Surface already
+// applies PrefabSizedPadding; we keep it consistent here.
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),

@@ -34,12 +34,15 @@ fun DynamicIslandPill(
     var expanded by remember { mutableStateOf(false) }
     val pillColor = if (isHazard) Color(0xCC991B1B) else Color(0xCC0F172A)
 
+// Guard: cap corner radius to reasonable values for all screen sizes
+    val safeCornerRadius = if (expanded) min(999.dp, 48.dp) else 24.dp
+
     Column(
         modifier = modifier
             .animateContentSize(spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow))
-            .clip(RoundedCornerShape(if (expanded) 24.dp else 999.dp))
+            .clip(RoundedCornerShape(safeCornerRadius))
             .background(pillColor)
-            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(if (expanded) 24.dp else 999.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(safeCornerRadius))
             .clickable { expanded = !expanded }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
