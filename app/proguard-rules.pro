@@ -1,0 +1,2 @@
+-keep class com.skyglass.app.** { *; }
+-dontwarn kotlin.**
