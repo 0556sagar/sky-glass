@@ -20,4 +20,24 @@
             android:targetPackage="com.skyglass.app"
             android:targetClass="com.skyglass.app.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="refresh"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_refresh_short"
+        android:shortcutLongLabel="@string/shortcut_refresh_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.skyglass.app"
+            android:targetClass="com.skyglass.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="forecast"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_forecast_short"
+        android:shortcutLongLabel="@string/shortcut_forecast_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.skyglass.app"
+            android:targetClass="com.skyglass.app.MainActivity" />
+    </shortcut>
 </shortcuts>
