@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer sun glow -->
+    <path
+        android:pathData="M42,24 A18,18 0 1,0 42,60 A18,18 0 1,0 42,24 Z"
+        android:fillColor="#40FFD54F" />
+
+    <!-- Sun core -->
+    <path
+        android:pathData="M42,30 A12,12 0 1,0 42,54 A12,12 0 1,0 42,30 Z"
+        android:fillColor="#FFD54F" />
+
+    <!-- Glassmorphic cloud -->
+    <path
+        android:pathData="M36,68 L70,68 C75.5,68 80,63.5 80,58 C80,52.8 76,48.5 70.9,48.1 C69.3,41.2 63.1,36 55.8,36 C47.5,36 40.7,42.5 40.3,50.7 C35.1,51.4 31,55.8 31,61.2 C31,65 33.2,68 36,68 Z"
+        android:fillColor="#E6F5FAFF"
+        android:strokeColor="#F5FAFF"
+        android:strokeWidth="1.5" />
+</vector>
