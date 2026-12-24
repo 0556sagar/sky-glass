@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="radar"
+        android:enabled="true"
+        android:shortcutShortLabel="Rain Radar"
+        android:shortcutLongLabel="Open Live Rain Radar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.skyglass.app"
+            android:targetClass="com.skyglass.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="aqi"
+        android:enabled="true"
+        android:shortcutShortLabel="Air Quality"
+        android:shortcutLongLabel="Check Live AQI &amp; Dust">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.skyglass.app"
+            android:targetClass="com.skyglass.app.MainActivity" />
+    </shortcut>
+</shortcuts>
