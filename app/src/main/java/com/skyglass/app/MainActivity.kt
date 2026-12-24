@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                     color = Color(0xFF060D1E)
                 ) {
                     SkyGlassDashboardScreen(
-                        weatherState = weatherState,
+                        state = weatherState,
                         onRetry = { refreshWeather() },
                         onOpenSettings = { showSettings = true }
                     )
@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                     if (showSettings) {
                         GlassSettingsSheet(
                             settings = settings,
-                            onSettingsChange = { settings = it },
+                            onUpdate = { settings = it },
                             onDismiss = { showSettings = false }
                         )
                     }
