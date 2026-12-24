@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.skyglass.app.data.local.SkyGlassDataStore
 import com.skyglass.app.data.remote.OpenMeteoWeatherService
 import com.skyglass.app.domain.model.WeatherScreenState
 import com.skyglass.app.ui.screens.GlassSettingsSheet
@@ -41,11 +42,14 @@ class MainActivity : ComponentActivity() {
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
                 // Initialize settings from DataStore so preferences persist across launches
-                val dataStore = SkyGlassDataStore(context)
-                val glassOpacity by remember(dataStore.glassOpacity) { it }
-                val glowIntensity by remember(dataStore.glowIntensity) { it }
-                val useFahrenheit by remember(dataStore.useFahrenheit) { it }
-                val useMph by remember(dataStore.useMph) { it }
+                // Read settings from DataStore with explicit defaults
+                // Using fully qualified name to avoid import resolution issues in compose
+                val dataStoreRepo = com.skyglass.app.data.local.SkyGlassDataStore(context)
+                // Read values with explicit defaults to avoid type inference issues
+                val glassOpacity: Float = dataStoreRepo.glassOpacity ?: 0.20f
+                val glowIntensity: Float = dataStoreRepo.glowIntensity ?: 0.65f
+                val useFahrenheit: Boolean = dataStoreRepo.useFahrenheit ?: false
+                val useMph: Boolean = dataStoreRepo.useMph ?: false
                 var weatherState by remember { mutableStateOf<WeatherScreenState>(WeatherScreenState.Loading) }
                 var showSettings by remember { mutableStateOf(false) }
                 // Derived settings state that mirrors DataStore

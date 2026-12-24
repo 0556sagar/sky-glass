@@ -35,7 +35,7 @@ fun DynamicIslandPill(
     val pillColor = if (isHazard) Color(0xCC991B1B) else Color(0xCC0F172A)
 
 // Guard: cap corner radius to reasonable values for all screen sizes
-    val safeCornerRadius = if (expanded) min(999.dp, 48.dp) else 24.dp
+    val safeCornerRadius = if (expanded) 48.dp else 24.dp
 
     Column(
         modifier = modifier

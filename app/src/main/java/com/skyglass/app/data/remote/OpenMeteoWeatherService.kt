@@ -51,14 +51,14 @@ object OpenMeteoWeatherService {
         val (cityName, regionName) = resolveLocationName(context, latitude, longitude)
 
         val current = forecastJson.optJSONObject("current")
-        val currentTempC = current?.optDouble("temperature_2m", 0.0).roundToInt() ?: 0
-        val feelsLikeC = current?.optDouble("apparent_temperature", currentTempC.toDouble()).roundToInt() ?: currentTempC
-        val humidityPercent = current?.optInt("relative_humidity_2m", 50) ?: 50
-        val windSpeedKmh = current?.optDouble("wind_speed_10m", 0.0).roundToInt() ?: 0
-        val windDirDeg = current?.optDouble("wind_direction_10m", 0.0) ?: 0.0
-        val pressureHpa = current?.optDouble("surface_pressure", 1013.0).roundToInt() ?: 1013
-        val currentWeatherCode = current?.optInt("weather_code", 0) ?: 0
-        val currentTimeIso = current?.optString("time", "") ?: ""
+        val currentTempC = current?.optDouble("temperature_2m")?.coerceAtLeast(0.0)?.toInt() ?: 0
+        val feelsLikeC = current?.optDouble("apparent_temperature")?.coerceAtLeast(0.0)?.toInt() ?: currentTempC
+        val humidityPercent = current?.optInt("relative_humidity_2m") ?: 50
+        val windSpeedKmh = current?.optDouble("wind_speed_10m")?.coerceAtLeast(0.0)?.toInt() ?: 0
+        val windDirDeg = current?.optDouble("wind_direction_10m") ?: 0.0
+        val pressureHpa = current?.optDouble("surface_pressure")?.coerceAtLeast(1013.0)?.toInt() ?: 1013
+        val currentWeatherCode = current?.optInt("weather_code") ?: 0
+        val currentTimeIso = current?.optString("time") ?: ""
 
         val hourly = forecastJson.getJSONObject("hourly")
         val hourlyTimes = hourly.optJSONArray("time") ?: JSONArray()
@@ -184,7 +184,7 @@ object OpenMeteoWeatherService {
                 value <= 400 -> value
                 else -> value
             }
-            pcValue to aqiToCategoryCPCB(pcValue)
+            pcValue to aqiToCategory(pcValue)
         } catch (_: Exception) {
             35 to "Good"
         }

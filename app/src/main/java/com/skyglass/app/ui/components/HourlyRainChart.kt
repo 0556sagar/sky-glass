@@ -30,7 +30,7 @@ fun HourlyRainChart(
 
     fun indexForX(x: Float, width: Float): Int {
         if (width <= 0f) return 0
-        val safeSize = max(probabilities.size, 2)
+        val safeSize = if (probabilities.size >= 2) probabilities.size else 2
         val stepX = width / (safeSize - 1f)
         return (x / stepX).roundToInt().coerceIn(0, probabilities.lastIndex)
     }
