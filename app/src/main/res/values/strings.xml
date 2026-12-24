@@ -5,4 +5,8 @@
     <string name="shortcut_radar_long">Open Live Rain Radar</string>
     <string name="shortcut_aqi_short">Air Quality</string>
     <string name="shortcut_aqi_long">Check Live AQI &amp; Dust</string>
+    <string name="shortcut_refresh_short">Refresh</string>
+    <string name="shortcut_refresh_long">Refresh Current Location</string>
+    <string name="shortcut_forecast_short">7-Day Forecast</string>
+    <string name="shortcut_forecast_long">View 7-Day Forecast</string>
 </resources>
