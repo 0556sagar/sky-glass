@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sky Glass</string>
+    <string name="shortcut_radar_short">Rain Radar</string>
+    <string name="shortcut_radar_long">Open Live Rain Radar</string>
+    <string name="shortcut_aqi_short">Air Quality</string>
+    <string name="shortcut_aqi_long">Check Live AQI &amp; Dust</string>
 </resources>
