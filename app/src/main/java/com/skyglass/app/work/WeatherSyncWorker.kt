@@ -1,5 +1,7 @@
 package com.skyglass.app.work
 
+import com.skyglass.app.domain.engine.alertsFor
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,6 +22,7 @@ import com.skyglass.app.data.location.SkyGlassLocationManager
 import com.skyglass.app.data.remote.OpenMeteoClient
 import com.skyglass.app.utils.SkyGlassFormatters
 import com.skyglass.app.widget.SkyGlassHourlyWidget
+import com.skyglass.app.widget.SkyGlassPillWidget
 import com.skyglass.app.widget.SkyGlassSmallWidget
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -61,11 +64,15 @@ class WeatherSyncWorker(
         runCatching {
             SkyGlassSmallWidget().updateAll(applicationContext)
             SkyGlassHourlyWidget().updateAll(applicationContext)
+            SkyGlassPillWidget().updateAll(applicationContext)
         }
 
         // Check Severe Alerts or High Rain Probability Next Hour
-        val nextHourRain = bundle.hourly.firstOrNull()?.precipProbPercent ?: 0
-        val severeAlert = bundle.alerts.firstOrNull()
+        val nowSec = System.currentTimeMillis() / 1000L
+        val nextHourRain = bundle.hourly.firstOrNull { it.epochSeconds > nowSec }?.precipProbPercent ?: 0
+        val active = bundle.alertsFor(prefs)
+        store.logAlerts(active)
+        val severeAlert = active.firstOrNull()
 
         if (severeAlert != null) {
             sendWeatherNotification(
