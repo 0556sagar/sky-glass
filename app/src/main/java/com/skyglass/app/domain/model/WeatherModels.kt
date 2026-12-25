@@ -1,59 +1,145 @@
 package com.skyglass.app.domain.model
 
-data class HourlyForecastItem(
-    val timeLabel: String,
-    val temperatureC: Int,
-    val condition: String,
-    val rainProbabilityPercent: Int
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class SavedCity(
+    val id: String,
+    val name: String,
+    val admin1: String = "",
+    val country: String = "",
+    val latitude: Double,
+    val longitude: Double,
+    val alias: String = "",
+    val isCurrentGps: Boolean = false
 )
 
-data class DailyForecastItem(
-    val dayLabel: String,
-    val condition: String,
-    val lowTempC: Int,
-    val highTempC: Int,
-    val rainProbabilityPercent: Int
+@Serializable
+enum class TempUnit(val symbol: String) { CELSIUS("°C"), FAHRENHEIT("°F") }
+
+@Serializable
+enum class WindUnit(val symbol: String) { KMH("km/h"), MPH("mph"), MS("m/s") }
+
+@Serializable
+enum class PressureUnit(val symbol: String) { HPA("hPa"), INHG("inHg"), MMHG("mmHg") }
+
+@Serializable
+enum class AqiStandard { CPCB, US }
+
+@Serializable
+enum class AppThemeMode { GLASS_AUTO, LIGHT, DARK, AMOLED }
+
+@Serializable
+enum class AppLanguage(val code: String) { ENGLISH("en"), HINDI("hi") }
+
+@Serializable
+data class UserPreferences(
+    val tempUnit: TempUnit = TempUnit.CELSIUS,
+    val windUnit: WindUnit = WindUnit.KMH,
+    val pressureUnit: PressureUnit = PressureUnit.HPA,
+    val use24Hour: Boolean = true,
+    val aqiStandard: AqiStandard = AqiStandard.CPCB,
+    val themeMode: AppThemeMode = AppThemeMode.GLASS_AUTO,
+    val language: AppLanguage = AppLanguage.ENGLISH,
+    val useGps: Boolean = true,
+    val dataSaver: Boolean = false,
+    val hapticsEnabled: Boolean = true,
+    val windAlertThresholdKmh: Int = 35,
+    val dailyBriefingHour: Int = 7,
+    val dailyBriefingMinute: Int = 30
 )
 
-data class WeatherMetrics(
+@Serializable
+data class WeatherBundle(
+    val locationName: String,
+    val latitude: Double,
+    val longitude: Double,
+    val elevationMeters: Double = 0.0,
+    val lastUpdatedEpochMillis: Long,
+    val isOfflineCache: Boolean = false,
+    val current: CurrentWeather,
+    val hourly: List<HourlyPoint>,
+    val daily: List<DailyPoint>,
+    val airQuality: AirQualityData,
+    val alerts: List<WeatherAlertItem> = emptyList()
+)
+
+@Serializable
+data class CurrentWeather(
+    val tempC: Double,
+    val feelsLikeC: Double,
     val humidityPercent: Int,
-    val windSpeedKmh: Int,
-    val windDirection: String,
-    val pressureHpa: Int,
-    val uvIndex: Int,
-    val uvLabel: String,
+    val windSpeedKmh: Double,
+    val windGustsKmh: Double,
+    val windDirectionDeg: Int,
+    val pressureHpa: Double,
+    val surfacePressureHpa: Double,
+    val pressureTrend3h: Double, // +ve rising, -ve falling
+    val uvIndex: Double,
     val visibilityKm: Double,
-    val aqiValue: Int,
-    val aqiCategory: String
+    val dewPointC: Double,
+    val cloudCoverPercent: Int,
+    val precipMm: Double,
+    val weatherCode: Int,
+    val isDay: Boolean,
+    val yesterdayTempC: Double? = null
 )
 
-data class SunCycle(
-    val sunriseTime: String,
-    val sunsetTime: String,
-    val dayProgress: Float
+@Serializable
+data class HourlyPoint(
+    val timeIso: String,
+    val epochSeconds: Long,
+    val tempC: Double,
+    val feelsLikeC: Double,
+    val precipProbPercent: Int,
+    val precipMm: Double,
+    val weatherCode: Int,
+    val windSpeedKmh: Double,
+    val uvIndex: Double,
+    val cloudCoverPercent: Int,
+    val isDay: Boolean
 )
 
-data class WeatherUiData(
-    val cityName: String,
-    val regionName: String,
-    val currentTempC: Int,
-    val feelsLikeC: Int,
-    val conditionLabel: String,
-    val highTempC: Int,
-    val lowTempC: Int,
-    val isOffline: Boolean,
-    val lastUpdatedLabel: String,
-    val hourlyForecast: List<HourlyForecastItem>,
-    val dailyForecast: List<DailyForecastItem>,
-    val metrics: WeatherMetrics,
-    val sunCycle: SunCycle
+@Serializable
+data class DailyPoint(
+    val dateIso: String,
+    val minTempC: Double,
+    val maxTempC: Double,
+    val weatherCode: Int,
+    val precipProbMax: Int,
+    val precipSumMm: Double,
+    val windSpeedMaxKmh: Double,
+    val uvIndexMax: Double,
+    val sunriseIso: String,
+    val sunsetIso: String,
+    val daylightSeconds: Double
 )
 
-sealed interface WeatherScreenState {
-    data object Loading : WeatherScreenState
-    data class Error(
-        val message: String,
-        val isOffline: Boolean = false
-    ) : WeatherScreenState
-    data class Success(val data: WeatherUiData) : WeatherScreenState
-}
+@Serializable
+data class AirQualityData(
+    val usAqi: Int,
+    val cpcbAqi: Int,
+    val pm25: Double,
+    val pm10: Double,
+    val o3: Double,
+    val no2: Double,
+    val so2: Double,
+    val co: Double,
+    val dustUgM3: Double,
+    val grassPollen: Double? = null,
+    val birchPollen: Double? = null,
+    val ragweedPollen: Double? = null,
+    val hourlyAqi: List<Int> = emptyList()
+)
+
+@Serializable
+data class WeatherAlertItem(
+    val id: String,
+    val title: String,
+    val description: String,
+    val severity: AlertSeverity,
+    val timestampMillis: Long
+)
+
+@Serializable
+enum class AlertSeverity { INFO, WARNING, SEVERE }
