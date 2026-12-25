@@ -4,6 +4,9 @@ import com.skyglass.app.ui.components.LocalHindi
 import com.skyglass.app.domain.model.AppLanguage
 
 import android.Manifest
+import androidx.compose.material.icons.rounded.VolumeUp
+import com.skyglass.app.utils.SkyGlassFormatters
+import com.skyglass.app.utils.VoiceBriefingHelper
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 
@@ -56,6 +59,8 @@ class MainActivity : ComponentActivity() {
                 val vm: SkyGlassViewModel = viewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 val context = LocalContext.current
+                val voice = remember { VoiceBriefingHelper(applicationContext) }
+                DisposableEffect(Unit) { onDispose { voice.shutdown() } }
                 var showRadar by remember { mutableStateOf(initialShortcut == "radar") }
 
                 LaunchedEffect(state.preferences.dataSaver) {
@@ -84,6 +89,27 @@ class MainActivity : ComponentActivity() {
                                 horizontalAlignment = Alignment.End,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                SmallFloatingActionButton(
+                                    onClick = {
+                                        state.weather?.let { w ->
+                                        val p = state.preferences
+                                        val hindi = p.language == AppLanguage.HINDI
+                                        val temp = SkyGlassFormatters.formatTemp(w.current.tempC, p.tempUnit)
+                                        val cond = SkyGlassFormatters.getWmoCondition(w.current.weatherCode, p.language)
+                                        val rain = w.daily.firstOrNull()?.precipProbMax ?: 0
+                                        voice.speak(
+                                            if (hindi) "${w.locationName} में अभी तापमान $temp है, $cond। आज बारिश की संभावना $rain प्रतिशत है।"
+                                            else "It is $temp in ${w.locationName}, $cond. Chance of rain today is $rain percent.",
+                                            hindi
+                                        )
+                                        }
+                                    },
+                                    containerColor = Color(0xFF1E293B),
+                                    contentColor = Color.White
+                                ) {
+                                    Icon(Icons.Rounded.VolumeUp, contentDescription = "Voice briefing")
+                                }
+
                                 SmallFloatingActionButton(
                                     onClick = {
                                         WeatherShareHelper.shareWeatherCard(
