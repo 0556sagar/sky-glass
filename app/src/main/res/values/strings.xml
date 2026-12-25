@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sky Glass</string>
-    <string name="shortcut_radar_short">Rain Radar</string>
-    <string name="shortcut_radar_long">Open Live Rain Radar</string>
+    <string name="shortcut_radar_short">Live Radar</string>
+    <string name="shortcut_radar_long">Open Live Weather Radar</string>
     <string name="shortcut_aqi_short">Air Quality</string>
-    <string name="shortcut_aqi_long">Check Live AQI &amp; Dust</string>
-    <string name="shortcut_refresh_short">Refresh</string>
-    <string name="shortcut_refresh_long">Refresh Current Location</string>
-    <string name="shortcut_forecast_short">7-Day Forecast</string>
-    <string name="shortcut_forecast_long">View 7-Day Forecast</string>
+    <string name="shortcut_aqi_long">Check CPCB Air Quality</string>
+    <string name="shortcut_cities_short">Saved Cities</string>
+    <string name="shortcut_cities_long">Manage Saved Locations</string>
 </resources>
