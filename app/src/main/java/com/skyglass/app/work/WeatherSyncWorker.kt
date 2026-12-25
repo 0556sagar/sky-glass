@@ -68,8 +68,6 @@ class WeatherSyncWorker(
         }
 
         // Check Severe Alerts or High Rain Probability Next Hour
-        val nowSec = System.currentTimeMillis() / 1000L
-        val nextHourRain = bundle.hourly.firstOrNull { it.epochSeconds > nowSec }?.precipProbPercent ?: 0
         val active = bundle.alertsFor(prefs)
         store.logAlerts(active)
         val severeAlert = active.firstOrNull()
@@ -79,12 +77,15 @@ class WeatherSyncWorker(
                 title = "⚠️ ${severeAlert.title} (${bundle.locationName})",
                 body = severeAlert.description
             )
-        } else if (nextHourRain >= 65) {
+        } else if (bundle.current.precipMm < 0.1) {
+            val mins = client.minutesUntilRain(bundle.latitude, bundle.longitude)
+            if (mins != null) {
             val tempStr = SkyGlassFormatters.formatTemp(bundle.current.tempC, prefs.tempUnit)
             sendWeatherNotification(
                 title = "🌧️ Rain Expected Soon in ${bundle.locationName}",
-                body = "$nextHourRain% chance of rain within the next hour. Current temp: $tempStr."
+                body = "Rain likely in about $mins min. Current temp: $tempStr."
             )
+            }
         }
 
         return Result.success()
