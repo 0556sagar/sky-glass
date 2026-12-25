@@ -1,39 +1,147 @@
 package com.skyglass.app.work
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.work.CoroutineWorker
-import androidx.work.WorkerParameters
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.glance.appwidget.updateAll
+import androidx.work.*
+import com.skyglass.app.MainActivity
+import com.skyglass.app.data.local.SkyGlassPreferencesStore
+import com.skyglass.app.data.location.LocationResolveResult
+import com.skyglass.app.data.location.SkyGlassLocationManager
+import com.skyglass.app.data.remote.OpenMeteoClient
+import com.skyglass.app.utils.SkyGlassFormatters
+import com.skyglass.app.widget.SkyGlassHourlyWidget
+import com.skyglass.app.widget.SkyGlassSmallWidget
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
 
 class WeatherSyncWorker(
-    context: Context,
+    appContext: Context,
     params: WorkerParameters
-) : CoroutineWorker(context, params) {
+) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        return try {
-            postStatusPill(temp = 24, weatherCode = 0)
-            Result.success()
-        } catch (e: Exception) {
-            Result.retry()
+        val store = SkyGlassPreferencesStore(applicationContext)
+        val client = OpenMeteoClient()
+        val locationManager = SkyGlassLocationManager(applicationContext)
+
+        val prefs = store.preferencesFlow.first()
+        val saved = store.activeCityFlow.first() ?: store.savedCitiesFlow.first().firstOrNull()
+
+        val targetCity = if (prefs.useGps) {
+            when (val res = locationManager.resolveDeviceLocation(saved)) {
+                is LocationResolveResult.Success -> res.city
+                is LocationResolveResult.PermissionRequired -> res.fallbackCity
+                is LocationResolveResult.GpsDisabled -> res.fallbackCity
+                is LocationResolveResult.FallbackUsed -> res.city
+            }
+        } else {
+            saved ?: return Result.success()
         }
+
+        val fetchRes = client.fetchCompleteWeather(
+            lat = targetCity.latitude,
+            lon = targetCity.longitude,
+            locationName = targetCity.name
+        )
+
+        val bundle = fetchRes.getOrNull() ?: return Result.retry()
+        store.saveWeatherCache(bundle)
+
+        // Update Glance Widgets
+        runCatching {
+            SkyGlassSmallWidget().updateAll(applicationContext)
+            SkyGlassHourlyWidget().updateAll(applicationContext)
+        }
+
+        // Check Severe Alerts or High Rain Probability Next Hour
+        val nextHourRain = bundle.hourly.firstOrNull()?.precipProbPercent ?: 0
+        val severeAlert = bundle.alerts.firstOrNull()
+
+        if (severeAlert != null) {
+            sendWeatherNotification(
+                title = "⚠️ ${severeAlert.title} (${bundle.locationName})",
+                body = severeAlert.description
+            )
+        } else if (nextHourRain >= 65) {
+            val tempStr = SkyGlassFormatters.formatTemp(bundle.current.tempC, prefs.tempUnit)
+            sendWeatherNotification(
+                title = "🌧️ Rain Expected Soon in ${bundle.locationName}",
+                body = "$nextHourRain% chance of rain within the next hour. Current temp: $tempStr."
+            )
+        }
+
+        return Result.success()
     }
 
-    private fun postStatusPill(temp: Int, weatherCode: Int) {
+    private fun sendWeatherNotification(title: String, body: String) {
+        val channelId = "sky_glass_alerts"
         val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "sky_glass_live_pill"
-        nm.createNotificationChannel(
-            NotificationChannel(channelId, "Sky Glass Live Temp", NotificationManager.IMPORTANCE_LOW)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "Weather & Rain Alerts",
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+            nm.createNotificationChannel(channel)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        val intent = Intent(applicationContext, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
+            applicationContext,
+            1001,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val note = NotificationCompat.Builder(applicationContext, channelId)
+
+        val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
-            .setContentTitle("Sky Glass • $temp°C")
-            .setContentText(if (weatherCode in 51..99) "Rain expected nearby" else "Clear & live synced")
-            .setOngoing(true)
-            .setSilent(true)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
             .build()
-        nm.notify(1001, note)
+
+        NotificationManagerCompat.from(applicationContext).notify(2001, notification)
+    }
+
+    companion object {
+        private const val WORK_NAME = "sky_glass_periodic_sync"
+
+        fun schedule(context: Context, dataSaver: Boolean) {
+            val intervalHours = if (dataSaver) 6L else 2L
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+
+            val request = PeriodicWorkRequestBuilder<WeatherSyncWorker>(intervalHours, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build()
+
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request
+            )
+        }
     }
 }
+
