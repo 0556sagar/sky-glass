@@ -1,5 +1,7 @@
 package com.skyglass.app.ui.viewmodel
 
+import com.skyglass.app.domain.engine.alertsFor
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,7 +30,8 @@ data class SkyGlassUiState(
     val locationBannerMessage: String? = null,
     val needsLocationPermission: Boolean = false,
     val needsGpsEnable: Boolean = false,
-    val gpsAccuracyMeters: Float? = null
+    val gpsAccuracyMeters: Float? = null,
+    val alertLog: List<WeatherAlertItem> = emptyList()
 )
 
 class SkyGlassViewModel(application: Application) : AndroidViewModel(application) {
@@ -43,6 +46,9 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
     private var searchJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            store.alertLogFlow.collect { log -> _uiState.update { it.copy(alertLog = log) } }
+        }
         viewModelScope.launch {
             combine(
                 store.preferencesFlow,
@@ -159,6 +165,7 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
             if (result.isSuccess) {
                 val bundle = result.getOrThrow()
                 store.saveWeatherCache(bundle)
+                store.logAlerts(bundle.alertsFor(store.preferencesFlow.first()))
                 val prefs = _uiState.value.preferences
                 _uiState.update {
                     it.copy(
@@ -261,3 +268,8 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
             sunriseEpochSec = sunriseSec,
             sunsetEpochSec = sunsetSec,
             cloudCoverPercent = bundle.current.cloudCoverPercent,
+            visibilityKm = bundle.current.visibilityKm,
+            use24Hour = prefs.use24Hour
+        )
+    }
+}
