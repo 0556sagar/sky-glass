@@ -1,5 +1,10 @@
 package com.skyglass.app.ui.components
 
+import com.skyglass.app.ui.screens.GlassContainer
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -120,7 +125,7 @@ fun UvHourlyTimelineCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "UV Index Timeline",
+                text = tr("UV Index Timeline"),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
@@ -221,7 +226,7 @@ fun WindCompassDialCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Wind Compass & Gusts",
+                    text = tr("Wind Compass & Gusts"),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
@@ -258,3 +263,68 @@ fun WindCompassDialCard(
                         color = Color.White.copy(alpha = 0.25f),
                         radius = radius,
                         center = center,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                    val rad = Math.toRadians(windDeg - 90.0)
+                    val tip = Offset(
+                        center.x + (radius * 0.75f) * kotlin.math.cos(rad).toFloat(),
+                        center.y + (radius * 0.75f) * kotlin.math.sin(rad).toFloat()
+                    )
+                    drawLine(Color(0xFF38BDF8), center, tip, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+                    drawCircle(Color.White, radius = 4.dp.toPx(), center = center)
+                }
+                Text("N", color = Color.White, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardTitle(text: String) {
+    Text(text, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+}
+
+@Composable
+private fun AlertThresholdAndHistoryCard(
+    bundle: WeatherBundle,
+    prefs: UserPreferences,
+    onUpdatePrefs: ((UserPreferences) -> UserPreferences) -> Unit
+) {
+    GlassContainer {
+        CardTitle("Wind Alert: ${prefs.windAlertThresholdKmh} km/h")
+        Slider(
+            value = prefs.windAlertThresholdKmh.toFloat(),
+            onValueChange = { v -> onUpdatePrefs { it.copy(windAlertThresholdKmh = v.roundToInt()) } },
+            valueRange = 15f..90f
+        )
+        val active = bundle.alerts.map { it.title } +
+            if (bundle.current.windSpeedKmh >= prefs.windAlertThresholdKmh) listOf("Wind above your threshold") else emptyList()
+        Text(if (active.isEmpty()) "No active alerts" else active.joinToString("\n"), color = Color.White)
+    }
+}
+
+@Composable
+private fun SkyThemePackSelectorCard(selectedPack: SkyThemePack, onSelectPack: (SkyThemePack) -> Unit) {
+    GlassContainer {
+        CardTitle("Sky Theme")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(SkyThemePack.values().toList()) { _, pack ->
+                TextButton(onClick = { onSelectPack(pack) }) {
+                    Text(if (pack == selectedPack) "✓ ${pack.label}" else pack.label, color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeatherTriviaAndAboutCard(bundle: WeatherBundle) {
+    GlassContainer {
+        CardTitle("Did you know?")
+        Text(
+            "Dew point shows how muggy air feels. Right now it is ${bundle.current.dewPointC.roundToInt()}°C.",
+            color = Color.White
+        )
+        Text("Sky Glass • Data by Open-Meteo", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+    }
+}

@@ -34,7 +34,7 @@ fun WeeklySummaryAndDiagnosticsCard(
 
     GlassContainer {
         Text(
-            text = "Weekly Briefing & System Status",
+            text = tr("Weekly Briefing & System Status"),
             color = Color.White,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold

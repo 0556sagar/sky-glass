@@ -54,7 +54,7 @@ fun InteractiveTempRainComboCard(
         ) {
             Column {
                 Text(
-                    text = "24H Temp & Rain Trend",
+                    text = tr("24H Temp & Rain Trend"),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
@@ -184,7 +184,7 @@ fun PollenAndAllergyCard(aqi: AirQualityData) {
 
     GlassContainer {
         Text(
-            text = "Health, Pollen & Dust Risk",
+            text = tr("Health, Pollen & Dust Risk"),
             color = Color.White,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
