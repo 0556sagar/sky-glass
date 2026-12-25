@@ -1,5 +1,15 @@
 package com.skyglass.app.ui.screens
 
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.skyglass.app.ui.components.tr
+
+import com.skyglass.app.ui.components.SkyThemePack
+import com.skyglass.app.ui.components.SkyGlassAllInOneExtensionSection
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -71,6 +81,7 @@ fun SkyGlassMainScreen(
     var showCityDialog by remember { mutableStateOf(initialRoute == "cities") }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var show14DayForecast by remember { mutableStateOf(false) }
+    var selectedPack by remember { mutableStateOf(SkyThemePack.DEFAULT) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -78,7 +89,7 @@ fun SkyGlassMainScreen(
         viewModel.onPermissionResult()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(state.needsLocationPermission) {
         if (state.needsLocationPermission) {
             permissionLauncher.launch(
                 arrayOf(
@@ -91,7 +102,8 @@ fun SkyGlassMainScreen(
 
     LaunchedEffect(initialRoute, state.weather != null) {
         if (initialRoute == "aqi" && state.weather != null) {
-            listState.animateScrollToItem(6)
+            val banner = if (state.needsLocationPermission || state.needsGpsEnable || state.errorMessage != null) 1 else 0
+            listState.animateScrollToItem(7 + banner + (state.weather?.alerts?.size ?: 0))
         }
     }
 
@@ -110,7 +122,7 @@ fun SkyGlassMainScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(skyGradient)
+            .background(if (selectedPack == SkyThemePack.DEFAULT) skyGradient else Brush.verticalGradient(selectedPack.colors))
     ) {
         when {
             state.isLoading && state.weather == null -> {
@@ -197,6 +209,8 @@ fun SkyGlassMainScreen(
                         )
                     }
 
+                    item { CurrentDetailsCard(bundle, prefs) }
+
                     // 5. Interactive 24H Temp + Rain Combo Graph
                     item {
                         InteractiveTempRainComboCard(
@@ -236,3 +250,391 @@ fun SkyGlassMainScreen(
                         AirQualityCard(
                             aqiData = bundle.airQuality,
                             standard = prefs.aqiStandard,
+                        )
+                    }
+
+                    item { PollenAndAllergyCard(bundle.airQuality) }
+                    item { LifestyleCard(bundle, prefs) }
+                    item { AlertHistoryCard(state.alertLog) }
+
+                    state.skyReport?.let { report ->
+                        item { SunMoonCard(report) }
+                        item { SkyDetailsCard(bundle, report, prefs) }
+                    }
+
+                    item {
+                        SkyGlassAllInOneExtensionSection(
+                            bundle = bundle,
+                            prefs = prefs,
+                            selectedPack = selectedPack,
+                            onSelectPack = { selectedPack = it },
+                            onUpdatePrefs = viewModel::updatePreferences
+                        )
+                    }
+
+                    item {
+                        WeeklySummaryAndDiagnosticsCard(
+                            bundle = bundle,
+                            hasGpsPermission = !state.needsLocationPermission,
+                            gpsAccuracyMeters = state.gpsAccuracyMeters
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCityDialog) {
+        CityDialog(
+            saved = state.savedCities,
+            results = state.searchResults,
+            searching = state.isSearchingCity,
+            onSearch = viewModel::searchCities,
+            onSelect = { viewModel.selectManualCity(it); showCityDialog = false },
+            onRemove = { viewModel.removeSavedCity(it) },
+            onUseGps = { viewModel.enableGpsMode(); showCityDialog = false },
+            onDismiss = { showCityDialog = false }
+        )
+    }
+
+    if (showSettingsSheet) {
+        SettingsDialog(state.preferences, viewModel::updatePreferences) { showSettingsSheet = false }
+    }
+}
+
+@Composable
+fun GlassContainer(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White.copy(alpha = 0.12f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
+            .padding(16.dp),
+        content = content
+    )
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun <T> ChoiceRow(label: String, options: List<T>, selected: T, name: (T) -> String, onPick: (T) -> Unit) {
+    Text(tr(label))
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        options.forEach { option ->
+            FilterChip(selected = option == selected, onClick = { onPick(option) }, label = { Text(name(option)) })
+            Spacer(Modifier.width(6.dp))
+        }
+    }
+}
+
+private val White70 = Color.White.copy(alpha = 0.7f)
+
+private fun getDynamicSkyBrush(code: Int, isDay: Boolean, themeMode: AppThemeMode): Brush {
+    val colors = when {
+        themeMode == AppThemeMode.AMOLED -> listOf(Color.Black, Color.Black)
+        themeMode == AppThemeMode.LIGHT -> listOf(Color(0xFF38BDF8), Color(0xFF0369A1))
+        themeMode == AppThemeMode.DARK || !isDay -> listOf(Color(0xFF0F172A), Color(0xFF1E1B4B))
+        code >= 51 -> listOf(Color(0xFF334155), Color(0xFF0F172A))
+        else -> listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))
+    }
+    return Brush.verticalGradient(colors)
+}
+
+@Composable
+private fun ErrorRetryScreen(message: String, onRetry: () -> Unit, onPickCity: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(message, color = Color.White, textAlign = TextAlign.Center)
+        Button(onClick = onRetry) { Text("Retry") }
+        TextButton(onClick = onPickCity) { Text("Choose a city", color = Color.White) }
+    }
+}
+
+@Composable
+private fun TopLocationHeader(
+    cityName: String,
+    lastUpdatedMillis: Long,
+    isOffline: Boolean,
+    isGps: Boolean,
+    use24Hour: Boolean,
+    lang: AppLanguage,
+    isRefreshing: Boolean,
+    onLocationClick: () -> Unit,
+    onRefreshClick: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).clickable(onClick = onLocationClick)) {
+            Text((if (isGps) "📍 " else "") + cityName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            val label = SkyGlassFormatters.formatUpdatedLabel(lastUpdatedMillis, use24Hour, lang)
+            Text(if (isOffline) "$label • Offline" else label, color = White70, fontSize = 12.sp)
+        }
+        IconButton(onClick = onRefreshClick, enabled = !isRefreshing) {
+            Icon(Icons.Rounded.Refresh, "Refresh", tint = Color.White)
+        }
+        IconButton(onClick = onSettingsClick) {
+            Icon(Icons.Rounded.Settings, "Settings", tint = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun StatusAlertBanner(
+    needsPermission: Boolean,
+    needsGps: Boolean,
+    message: String,
+    onRequestPermission: () -> Unit,
+    onOpenGpsSettings: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onRetry: () -> Unit
+) {
+    GlassContainer {
+        Text(message, color = Color.White)
+        Row {
+            when {
+                needsPermission -> {
+                    TextButton(onClick = onRequestPermission) { Text("Allow", color = Color.White) }
+                    TextButton(onClick = onOpenAppSettings) { Text("App settings", color = Color.White) }
+                }
+                needsGps -> TextButton(onClick = onOpenGpsSettings) { Text("Turn on GPS", color = Color.White) }
+                else -> TextButton(onClick = onRetry) { Text("Retry", color = Color.White) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SevereAlertCard(alert: WeatherAlertItem) {
+    GlassContainer {
+        Text("⚠️ ${alert.title}", color = Color(0xFFFCA5A5), fontWeight = FontWeight.Bold)
+        Text(alert.description, color = Color.White)
+    }
+}
+
+@Composable
+private fun HeroTemperatureSection(bundle: WeatherBundle, prefs: UserPreferences) {
+    var expanded by remember { mutableStateOf(false) }
+    val c = bundle.current
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(SkyGlassFormatters.getWmoEmoji(c.weatherCode, c.isDay), fontSize = 48.sp)
+        Text(SkyGlassFormatters.formatTemp(c.tempC, prefs.tempUnit, true), color = Color.White, fontSize = 72.sp)
+        Text(SkyGlassFormatters.getWmoCondition(c.weatherCode, prefs.language), color = Color.White)
+        Text("Feels like ${SkyGlassFormatters.formatTemp(c.feelsLikeC, prefs.tempUnit)}", color = White70)
+        TextButton(onClick = { expanded = !expanded }) { Text("● Live", color = Color(0xFF4ADE80)) }
+        AnimatedVisibility(expanded) {
+            Text(
+                "Humidity ${c.humidityPercent}% • Wind ${SkyGlassFormatters.formatWind(c.windSpeedKmh, prefs.windUnit)} • " +
+                    SkyGlassFormatters.formatPressure(c.pressureHpa, prefs.pressureUnit),
+                color = White70, fontSize = 13.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun HourlyForecastCard(hourly: List<HourlyPoint>, prefs: UserPreferences) {
+    GlassContainer {
+        Text(tr("72-Hour Forecast"), color = Color.White, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(hourly) { h ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(SkyGlassFormatters.formatEpochTime(h.epochSeconds, prefs.use24Hour), color = White70, fontSize = 11.sp)
+                    Text(SkyGlassFormatters.getWmoEmoji(h.weatherCode, h.isDay), fontSize = 20.sp)
+                    Text(SkyGlassFormatters.formatTemp(h.tempC, prefs.tempUnit), color = Color.White)
+                    Text("${h.precipProbPercent}%", color = Color(0xFF7DD3FC), fontSize = 11.sp)
+                    Text(SkyGlassFormatters.formatWind(h.windSpeedKmh, prefs.windUnit), color = White70, fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RainProbabilityCard(hourly: List<HourlyPoint>, use24Hour: Boolean) {
+    GlassContainer {
+        Text(tr("Rain Chance (24h)"), color = Color.White, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(hourly) { h ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${h.precipProbPercent}%", color = Color.White, fontSize = 10.sp)
+                    Box(
+                        Modifier.width(10.dp).height(50.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.BottomCenter) {
+                        // 5dp stub keeps 0% visible
+                        Box(
+                            Modifier.width(10.dp)
+                                .height((h.precipProbPercent / 2).coerceIn(5, 50).dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF38BDF8))
+                        )
+                    }
+                    Text(SkyGlassFormatters.formatEpochTime(h.epochSeconds, use24Hour), color = White70, fontSize = 9.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyForecastCard(
+    dailyList: List<DailyPoint>,
+    show14Day: Boolean,
+    onToggle14Day: () -> Unit,
+    prefs: UserPreferences
+) {
+    GlassContainer {
+        TextButton(onClick = onToggle14Day) {
+            Text(if (show14Day) "14-Day Forecast ▲" else "7-Day Forecast ▼", color = Color.White)
+        }
+        dailyList.forEachIndexed { i, d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val day = SkyGlassFormatters.formatDayName(d.dateIso.toLongOrNull() ?: 0L, i, prefs.language)
+                Text(day, color = Color.White, modifier = Modifier.weight(1.2f))
+                Text(SkyGlassFormatters.getWmoEmoji(d.weatherCode, true), modifier = Modifier.weight(0.6f))
+                Text("${d.precipProbMax}%", color = Color(0xFF7DD3FC), modifier = Modifier.weight(0.8f))
+                Text(SkyGlassFormatters.formatTemp(d.minTempC, prefs.tempUnit), color = White70, modifier = Modifier.weight(0.7f))
+                Canvas(Modifier.weight(1.2f).height(6.dp).padding(horizontal = 4.dp)) {
+                    val low = dailyList.minOf { it.minTempC }
+                    val span = (dailyList.maxOf { it.maxTempC } - low).coerceAtLeast(1.0)
+                    val start = ((d.minTempC - low) / span).toFloat() * size.width
+                    val end = ((d.maxTempC - low) / span).toFloat() * size.width
+                    drawRoundRect(Color.White.copy(alpha = 0.15f), cornerRadius = CornerRadius(size.height))
+                    drawRoundRect(
+                        Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFFF97316))),
+                        topLeft = Offset(start, 0f), size = Size(end - start, size.height),
+                        cornerRadius = CornerRadius(size.height)
+                    )
+                }
+                Text(SkyGlassFormatters.formatTemp(d.maxTempC, prefs.tempUnit), color = Color.White, modifier = Modifier.weight(0.7f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AirQualityCard(aqiData: AirQualityData, standard: AqiStandard) {
+    val info = SkyGlassFormatters.getAqiVisualInfo(aqiData, standard)
+    GlassContainer {
+        Text("Air Quality (${info.standardLabel})", color = Color.White, fontWeight = FontWeight.Bold)
+        Text("${info.value} • ${info.category}", color = info.color, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text(info.advice, color = Color.White)
+        Text(
+            "PM2.5 ${aqiData.pm25.roundToInt()} • PM10 ${aqiData.pm10.roundToInt()} • O₃ ${aqiData.o3.roundToInt()} • " +
+                "NO₂ ${aqiData.no2.roundToInt()} • SO₂ ${aqiData.so2.roundToInt()} • CO ${aqiData.co.roundToInt()} µg/m³",
+            color = White70, fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun SunMoonCard(report: SkyIntelligenceReport) {
+    GlassContainer {
+        Text(tr("Sun & Moon"), color = Color.White, fontWeight = FontWeight.Bold)
+        Canvas(Modifier.fillMaxWidth().height(90.dp)) {
+            val pad = 10.dp.toPx()
+            val rx = size.width / 2f - pad
+            val ry = size.height - pad * 2
+            val base = size.height - pad
+            drawArc(
+                Color.White.copy(alpha = 0.4f), 180f, 180f, false,
+                topLeft = Offset(pad, base - ry), size = Size(rx * 2, ry * 2),
+                style = Stroke(2.dp.toPx())
+            )
+            val a = PI * (1.0 - report.sunProgress.coerceIn(0f, 1f))
+            drawCircle(
+                Color(0xFFFFD54F), 7.dp.toPx(),
+                Offset(pad + rx + rx * cos(a).toFloat(), base - ry * sin(a).toFloat())
+            )
+        }
+        Text("Golden hour: ${report.eveningGoldenHour}", color = Color.White)
+        Text("Moon: ${report.moonPhaseName} (${report.moonIlluminationPercent}%)", color = Color.White)
+        Text("Stargazing: ${report.stargazingLabel}", color = White70)
+    }
+}
+
+@Composable
+private fun CityDialog(
+    saved: List<SavedCity>,
+    results: List<SavedCity>,
+    searching: Boolean,
+    onSearch: (String) -> Unit,
+    onSelect: (SavedCity) -> Unit,
+    onRemove: (String) -> Unit,
+    onUseGps: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Locations")) },
+        text = {
+            Column {
+                OutlinedTextField(query, { query = it; onSearch(it) }, label = { Text(tr("Search city")) })
+                if (searching) LinearProgressIndicator(Modifier.fillMaxWidth())
+                LazyColumn(Modifier.heightIn(max = 300.dp)) {
+                    val showSaved = query.isBlank()
+                    items(if (showSaved) saved else results) { city ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                listOf(city.name, city.admin1, city.country).filter { it.isNotBlank() }.joinToString(", "),
+                                Modifier.weight(1f).clickable { onSelect(city) }.padding(vertical = 10.dp)
+                            )
+                            if (showSaved) TextButton(onClick = { onRemove(city.id) }) { Text("✕") }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onUseGps) { Text(tr("Use GPS")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } }
+    )
+}
+
+@Composable
+private fun SettingsDialog(
+    prefs: UserPreferences,
+    onUpdate: ((UserPreferences) -> UserPreferences) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Settings")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                SettingToggle("Fahrenheit", prefs.tempUnit == TempUnit.FAHRENHEIT) { on ->
+                    onUpdate { it.copy(tempUnit = if (on) TempUnit.FAHRENHEIT else TempUnit.CELSIUS) }
+                }
+                ChoiceRow("Wind", WindUnit.values().toList(), prefs.windUnit, { it.symbol }) { u -> onUpdate { it.copy(windUnit = u) } }
+                ChoiceRow("Pressure", PressureUnit.values().toList(), prefs.pressureUnit, { it.symbol }) { u -> onUpdate { it.copy(pressureUnit = u) } }
+                ChoiceRow("Theme", AppThemeMode.values().toList(), prefs.themeMode, { it.name.removePrefix("GLASS_").lowercase() }) { m -> onUpdate { it.copy(themeMode = m) } }
+                SettingToggle("24-hour time", prefs.use24Hour) { on -> onUpdate { it.copy(use24Hour = on) } }
+                SettingToggle("US AQI", prefs.aqiStandard == AqiStandard.US) { on ->
+                    onUpdate { it.copy(aqiStandard = if (on) AqiStandard.US else AqiStandard.CPCB) }
+                }
+                SettingToggle("Hindi", prefs.language == AppLanguage.HINDI) { on ->
+                    onUpdate { it.copy(language = if (on) AppLanguage.HINDI else AppLanguage.ENGLISH) }
+                }
+                SettingToggle("Data saver", prefs.dataSaver) { on -> onUpdate { it.copy(dataSaver = on) } }
+                var showBackup by remember { mutableStateOf(false) }
+                TextButton(onClick = { showBackup = true }) { Text(tr("Backup / Restore")) }
+                if (showBackup) BackupDialog { showBackup = false }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Done")) } }
+    )
+}
+
+@Composable
+private fun SettingToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr(label), Modifier.weight(1f))
+        Switch(checked, onChange)
+    }
+}

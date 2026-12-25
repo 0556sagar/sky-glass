@@ -150,7 +150,7 @@ fun LiveRadarScreen(
             }
         } else {
             val embedUrl = remember(latitude, longitude, selectedLayer, reloadTrigger) {
-                "https://windy.com{selectedLayer.windyOverlay}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1"
+                "https://embed.windy.com/embed2.html?lat=$latitude&lon=$longitude&zoom=7&level=surface&overlay=${selectedLayer.windyOverlay}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1"
             }
 
             Box(
@@ -252,3 +252,15 @@ object WeatherShareHelper {
             val cacheDir = File(context.cacheDir, "shared_weather").apply { mkdirs() }
             val imageFile = File(cacheDir, "sky_glass_card.png")
             FileOutputStream(imageFile).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", imageFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Share weather card"))
+        }
+    }
+}
