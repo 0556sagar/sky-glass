@@ -68,6 +68,22 @@ class OpenMeteoClient {
         }
     }
 
+    /** Minutes until rain in the coming hour, or null. */
+    suspend fun minutesUntilRain(lat: Double, lon: Double): Int? = withContext(Dispatchers.IO) {
+        runCatching {
+            val m = org.json.JSONObject(
+                httpGet("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
+                    "&minutely_15=precipitation&forecast_minutely_15=4&timeformat=unixtime")
+            ).getJSONObject("minutely_15")
+            val times = m.getJSONArray("time")
+            val rain = m.getJSONArray("precipitation")
+            val now = System.currentTimeMillis() / 1000L
+            (0 until times.length())
+                .firstOrNull { rain.optDouble(it, 0.0) >= 0.1 }
+                ?.let { ((times.getLong(it) - now) / 60).toInt().coerceAtLeast(0) }
+        }.getOrNull()
+    }
+
     private fun fetchForecastJson(lat: Double, lon: Double): String {
         val url = "https://api.open-meteo.com/v1/forecast?" +
                 "latitude=$lat&longitude=$lon" +
