@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        val initialShortcut = intent?.getStringExtra("shortcut_route")
         WeatherSyncWorker.schedule(applicationContext, dataSaver = false)
 
         setContent {
@@ -41,7 +44,7 @@ class MainActivity : ComponentActivity() {
                 val vm: SkyGlassViewModel = viewModel()
                 val state by vm.uiState.collectAsStateWithLifecycle()
                 val context = LocalContext.current
-                var showRadar by remember { mutableStateOf(false) }
+                var showRadar by remember { mutableStateOf(initialShortcut == "radar") }
 
                 LaunchedEffect(state.preferences.dataSaver) {
                     WeatherSyncWorker.schedule(applicationContext, state.preferences.dataSaver)
@@ -60,37 +63,34 @@ class MainActivity : ComponentActivity() {
                         SkyGlassMainScreen(viewModel = vm)
 
                         if (state.weather != null) {
-                            Box(
+                            Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .navigationBarsPadding()
-                                    .padding(16.dp)
+                                    .padding(16.dp),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                androidx.compose.foundation.layout.Column(
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+                                SmallFloatingActionButton(
+                                    onClick = {
+                                        WeatherShareHelper.shareWeatherCard(
+                                            context = context,
+                                            bundle = state.weather!!,
+                                            prefs = state.preferences
+                                        )
+                                    },
+                                    containerColor = Color(0xFF1E293B),
+                                    contentColor = Color.White
                                 ) {
-                                    SmallFloatingActionButton(
-                                        onClick = {
-                                            WeatherShareHelper.shareWeatherCard(
-                                                context = context,
-                                                bundle = state.weather!!,
-                                                prefs = state.preferences
-                                            )
-                                        },
-                                        containerColor = Color(0xFF1E293B),
-                                        contentColor = Color.White
-                                    ) {
-                                        Icon(Icons.Rounded.Share, contentDescription = "Share Weather Card")
-                                    }
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share Weather Card")
+                                }
 
-                                    FloatingActionButton(
-                                        onClick = { showRadar = true },
-                                        containerColor = Color(0xFF38BDF8),
-                                        contentColor = Color.Black
-                                    ) {
-                                        Icon(Icons.Rounded.Radar, contentDescription = "Open Live Radar")
-                                    }
+                                FloatingActionButton(
+                                    onClick = { showRadar = true },
+                                    containerColor = Color(0xFF38BDF8),
+                                    contentColor = Color.Black
+                                ) {
+                                    Icon(Icons.Rounded.Radar, contentDescription = "Open Live Radar")
                                 }
                             }
                         }
