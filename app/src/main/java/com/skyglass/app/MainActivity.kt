@@ -1,5 +1,12 @@
 package com.skyglass.app
 
+import com.skyglass.app.ui.components.LocalHindi
+import com.skyglass.app.domain.model.AppLanguage
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -39,6 +46,11 @@ class MainActivity : ComponentActivity() {
         val initialShortcut = intent?.getStringExtra("shortcut_route")
         WeatherSyncWorker.schedule(applicationContext, dataSaver = false)
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+                .launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
         setContent {
             MaterialTheme {
                 val vm: SkyGlassViewModel = viewModel()
@@ -50,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     WeatherSyncWorker.schedule(applicationContext, state.preferences.dataSaver)
                 }
 
+                CompositionLocalProvider(LocalHindi provides (state.preferences.language == AppLanguage.HINDI)) {
                 if (showRadar && state.weather != null) {
                     LiveRadarScreen(
                         latitude = state.weather!!.latitude,
@@ -60,7 +73,7 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        SkyGlassMainScreen(viewModel = vm)
+                        SkyGlassMainScreen(viewModel = vm, initialRoute = initialShortcut)
 
                         if (state.weather != null) {
                             Column(
@@ -95,6 +108,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
                 }
             }
         }
