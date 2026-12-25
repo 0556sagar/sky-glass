@@ -111,7 +111,7 @@ class SkyGlassLocationManager(private val context: Context) {
                 val geocoder = Geocoder(context, Locale.getDefault())
                 @Suppress("DEPRECATION")
                 val list = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    suspendCancellableCoroutine { cont ->
+                    suspendCancellableCoroutine<List<android.location.Address>> { cont ->
                         geocoder.getFromLocation(lat, lon, 1) { res -> cont.resume(res) }
                     }
                 } else {
