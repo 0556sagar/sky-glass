@@ -1,5 +1,7 @@
 package com.skyglass.app.ui.screens
 
+import com.skyglass.app.ui.components.WeatherAnimationCanvas
+
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -124,6 +126,22 @@ fun SkyGlassMainScreen(
             .fillMaxSize()
             .background(if (selectedPack == SkyThemePack.DEFAULT) skyGradient else Brush.verticalGradient(selectedPack.colors))
     ) {
+        if (selectedPack == SkyThemePack.DEFAULT) {
+            state.weather?.let { w ->
+                WeatherAnimationCanvas(
+                    weatherCode = w.current.weatherCode,
+                    isDay = w.current.isDay,
+                    oledBlackMode = state.preferences.themeMode == AppThemeMode.AMOLED,
+                    windSpeedKmh = w.current.windSpeedKmh.toFloat(),
+                    windDirectionDeg = w.current.windDirectionDeg.toFloat(),
+                    dustLevel = w.airQuality.dustUgM3.toFloat(),
+                    kpIndex = 0f,
+                    particlesEnabled = !state.preferences.dataSaver,
+                    batterySaver = state.preferences.dataSaver
+                )
+            }
+        }
+
         when {
             state.isLoading && state.weather == null -> {
                 ShimmerLoadingSkeleton()
