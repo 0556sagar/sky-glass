@@ -1,155 +1,102 @@
 package com.skyglass.app
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.Location
-import android.location.LocationManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Radar
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import com.skyglass.app.data.local.SkyGlassDataStore
-import com.skyglass.app.data.remote.OpenMeteoWeatherService
-import com.skyglass.app.domain.model.WeatherScreenState
-import com.skyglass.app.ui.screens.GlassSettingsSheet
-import com.skyglass.app.ui.screens.SkyGlassDashboardScreen
-import com.skyglass.app.ui.screens.SkyGlassSettings
-import com.skyglass.app.ui.theme.SkyGlassTheme
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.skyglass.app.ui.screens.LiveRadarScreen
+import com.skyglass.app.ui.screens.SkyGlassMainScreen
+import com.skyglass.app.ui.screens.WeatherShareHelper
+import com.skyglass.app.ui.viewmodel.SkyGlassViewModel
+import com.skyglass.app.work.WeatherSyncWorker
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            SkyGlassTheme {
-                val context = LocalContext.current
-                val scope = rememberCoroutineScope()
-                // Initialize settings from DataStore so preferences persist across launches
-                // Read settings from DataStore with explicit defaults
-                // Using fully qualified name to avoid import resolution issues in compose
-                val dataStoreRepo = com.skyglass.app.data.local.SkyGlassDataStore(context)
-                // Read values with explicit defaults to avoid type inference issues
-                val glassOpacity: Float = dataStoreRepo.glassOpacity ?: 0.20f
-                val glowIntensity: Float = dataStoreRepo.glowIntensity ?: 0.65f
-                val useFahrenheit: Boolean = dataStoreRepo.useFahrenheit ?: false
-                val useMph: Boolean = dataStoreRepo.useMph ?: false
-                var weatherState by remember { mutableStateOf<WeatherScreenState>(WeatherScreenState.Loading) }
-                var showSettings by remember { mutableStateOf(false) }
-                // Derived settings state that mirrors DataStore
-                var settings by remember { mutableStateOf(SkyGlassSettings(glassOpacity, glowIntensity, useFahrenheit = useFahrenheit, useMph = useMph)) }
+        super.onCreate(savedInstanceState)
 
-                fun refreshWeather() {
-                    scope.launch {
-                        weatherState = WeatherScreenState.Loading
-                        val (lat, lon) = resolveCoordinates(context)
-                        weatherState = try {
-                            val data = OpenMeteoWeatherService.fetchWeather(context, lat, lon)
-                            WeatherScreenState.Success(data)
-                        } catch (e: Exception) {
-                            WeatherScreenState.Error(
-                                e.localizedMessage ?: "Unable to load weather data. Please check your connection."
-                            )
+        WeatherSyncWorker.schedule(applicationContext, dataSaver = false)
+
+        setContent {
+            MaterialTheme {
+                val vm: SkyGlassViewModel = viewModel()
+                val state by vm.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                var showRadar by remember { mutableStateOf(false) }
+
+                LaunchedEffect(state.preferences.dataSaver) {
+                    WeatherSyncWorker.schedule(applicationContext, state.preferences.dataSaver)
+                }
+
+                if (showRadar && state.weather != null) {
+                    LiveRadarScreen(
+                        latitude = state.weather!!.latitude,
+                        longitude = state.weather!!.longitude,
+                        locationName = state.weather!!.locationName,
+                        isOffline = state.weather!!.isOfflineCache,
+                        onBack = { showRadar = false }
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        SkyGlassMainScreen(viewModel = vm)
+
+                        if (state.weather != null) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .navigationBarsPadding()
+                                    .padding(16.dp)
+                            ) {
+                                androidx.compose.foundation.layout.Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+                                ) {
+                                    SmallFloatingActionButton(
+                                        onClick = {
+                                            WeatherShareHelper.shareWeatherCard(
+                                                context = context,
+                                                bundle = state.weather!!,
+                                                prefs = state.preferences
+                                            )
+                                        },
+                                        containerColor = Color(0xFF1E293B),
+                                        contentColor = Color.White
+                                    ) {
+                                        Icon(Icons.Rounded.Share, contentDescription = "Share Weather Card")
+                                    }
+
+                                    FloatingActionButton(
+                                        onClick = { showRadar = true },
+                                        containerColor = Color(0xFF38BDF8),
+                                        contentColor = Color.Black
+                                    ) {
+                                        Icon(Icons.Rounded.Radar, contentDescription = "Open Live Radar")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-
-                val permissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestMultiplePermissions()
-                ) {
-                    refreshWeather()
-                }
-
-                LaunchedEffect(Unit) {
-                    if (hasLocationPermission(context)) {
-                        refreshWeather()
-                    } else {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
-                        )
-                    }
-                }
-
-// Edge-to-edge insets: apply padding composable so content doesn't
-// overlap system bars on Android 12+. The SkyGlassTheme Surface already
-// applies PrefabSizedPadding; we keep it consistent here.
-
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF060D1E)
-                ) {
-                    SkyGlassDashboardScreen(
-                        state = weatherState,
-                        onRetry = { refreshWeather() },
-                        onOpenSettings = { showSettings = true }
-                    )
-
-                    if (showSettings) {
-                        GlassSettingsSheet(
-                            settings = settings,
-                            onUpdate = { settings = it },
-                            onDismiss = { showSettings = false }
-                        )
-                    }
-                }
             }
-        }
-    }
-
-    private fun hasLocationPermission(context: Context): Boolean {
-        val fine = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        return fine || coarse
-    }
-
-    private fun resolveCoordinates(context: Context): Pair<Double, Double> {
-        if (!hasLocationPermission(context)) {
-            return OpenMeteoWeatherService.DEFAULT_LATITUDE to OpenMeteoWeatherService.DEFAULT_LONGITUDE
-        }
-        return try {
-            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-            val providers = locationManager.getProviders(true)
-            var bestLocation: Location? = null
-            for (provider in providers) {
-                val loc = runCatching {
-                    locationManager.getLastKnownLocation(provider)
-                }.getOrNull()
-                if (loc != null && (bestLocation == null || loc.time > bestLocation.time)) {
-                    bestLocation = loc
-                }
-            }
-            if (bestLocation != null) {
-                bestLocation.latitude to bestLocation.longitude
-            } else {
-                OpenMeteoWeatherService.DEFAULT_LATITUDE to OpenMeteoWeatherService.DEFAULT_LONGITUDE
-            }
-        } catch (_: SecurityException) {
-            OpenMeteoWeatherService.DEFAULT_LATITUDE to OpenMeteoWeatherService.DEFAULT_LONGITUDE
         }
     }
 }
