@@ -1,43 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+<shortcuts xmlns:android="http://android.com">
     <shortcut
-        android:shortcutId="radar"
+        android:shortcutId="open_radar"
         android:enabled="true"
+        android:icon="@android:drawable/ic_menu_mapmode"
         android:shortcutShortLabel="@string/shortcut_radar_short"
         android:shortcutLongLabel="@string/shortcut_radar_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.skyglass.app"
-            android:targetClass="com.skyglass.app.MainActivity" />
+            android:targetClass="com.skyglass.app.MainActivity">
+            <extra android:name="shortcut_route" android:value="radar" />
+        </intent>
     </shortcut>
+
     <shortcut
-        android:shortcutId="aqi"
+        android:shortcutId="open_aqi"
         android:enabled="true"
+        android:icon="@android:drawable/ic_menu_compass"
         android:shortcutShortLabel="@string/shortcut_aqi_short"
         android:shortcutLongLabel="@string/shortcut_aqi_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.skyglass.app"
-            android:targetClass="com.skyglass.app.MainActivity" />
+            android:targetClass="com.skyglass.app.MainActivity">
+            <extra android:name="shortcut_route" android:value="aqi" />
+        </intent>
     </shortcut>
+
     <shortcut
-        android:shortcutId="refresh"
+        android:shortcutId="open_cities"
         android:enabled="true"
-        android:shortcutShortLabel="@string/shortcut_refresh_short"
-        android:shortcutLongLabel="@string/shortcut_refresh_long">
+        android:icon="@android:drawable/ic_menu_myplaces"
+        android:shortcutShortLabel="@string/shortcut_cities_short"
+        android:shortcutLongLabel="@string/shortcut_cities_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.skyglass.app"
-            android:targetClass="com.skyglass.app.MainActivity" />
-    </shortcut>
-    <shortcut
-        android:shortcutId="forecast"
-        android:enabled="true"
-        android:shortcutShortLabel="@string/shortcut_forecast_short"
-        android:shortcutLongLabel="@string/shortcut_forecast_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="com.skyglass.app"
-            android:targetClass="com.skyglass.app.MainActivity" />
+            android:targetClass="com.skyglass.app.MainActivity">
+            <extra android:name="shortcut_route" android:value="cities" />
+        </intent>
     </shortcut>
 </shortcuts>
