@@ -18,7 +18,7 @@ An Android-only weather application built with **Kotlin** and **Jetpack Compose*
 
 ## Features
 
-- **Weather UI & Animations:** Glassmorphic interface components (`LiquidGlassCard`, `DynamicIslandPill`, `LiquidIosToggle`, `WeatherAnimationCanvas`), hourly rain chart (`HourlyRainChart`), and settings sheet (`GlassSettingsSheet`).
+- **Weather UI & Animations:** Glassmorphic interface components (`LiquidGlassCard`, `DynamicIslandPill`, `LiquidIosToggle`, `WeatherAnimationCanvas`), hourly temperature and rain chart, and settings dialog.
 - **App Shortcuts:** Quick launcher shortcuts defined in `shortcuts.xml` for **Rain Radar** (`radar`) and **Air Quality / AQI** (`aqi`).
 - **Home Screen Widgets:** Built with Jetpack Glance (`androidx.glance`).
 - **Background Updates & Location:** Periodic background work via WorkManager, location access via Google Play Services Location, local preferences via DataStore, and notification support.
@@ -60,3 +60,7 @@ Requires JDK 17. Run the Gradle Wrapper from the project root to build the Debug
 ## CI/CD
 
 The `.github/workflows/android-build.yml` GitHub Actions workflow runs on `ubuntu-latest` with JDK 17 (Temurin) and Gradle `8.10.2`. It compiles the Debug APK (`./gradlew assembleDebug --stacktrace`), uploads the APK as a build artifact (`sky-glass-debug-apk`, retained for 30 days), and publishes a GitHub Release.
+
+## Stable signing (CI)
+
+Add repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
