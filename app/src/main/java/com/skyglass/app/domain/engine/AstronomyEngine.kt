@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
 
 data class SkyIntelligenceReport(
     val sunProgress: Float,
+    val isNight: Boolean = false,
     val morningGoldenHour: String,
     val eveningGoldenHour: String,
     val morningBlueHour: String,
@@ -47,7 +48,15 @@ object AstronomyEngine {
 
         // 1. Live Sun Progress (0.0 at sunrise -> 1.0 at sunset)
         val totalDaylight = (sunsetEpochSec - sunriseEpochSec).coerceAtLeast(1L).toFloat()
-        val sunProgress = ((nowEpochSec - sunriseEpochSec).toFloat() / totalDaylight).coerceIn(0f, 1f)
+        // Day: sunrise -> sunset. Night: sunset -> next sunrise (approximated as +/- 24h).
+        val isNight = nowEpochSec < sunriseEpochSec || nowEpochSec > sunsetEpochSec
+        val arcStart = when {
+            !isNight -> sunriseEpochSec
+            nowEpochSec > sunsetEpochSec -> sunsetEpochSec
+            else -> sunsetEpochSec - 86400L
+        }
+        val arcLength = if (isNight) (86400L - totalDaylight.toLong()).coerceAtLeast(1L).toFloat() else totalDaylight
+        val sunProgress = ((nowEpochSec - arcStart).toFloat() / arcLength).coerceIn(0f, 1f)
 
         // 2. Golden Hour (~45 mins after sunrise / before sunset) & Blue Hour (~30 mins outside)
         val morningGolden = "${fmtSec(sunriseEpochSec)} – ${fmtSec(sunriseEpochSec + 2700L)}"
@@ -121,6 +130,7 @@ object AstronomyEngine {
 
         return SkyIntelligenceReport(
             sunProgress = sunProgress,
+            isNight = isNight,
             morningGoldenHour = morningGolden,
             eveningGoldenHour = eveningGolden,
             morningBlueHour = morningBlue,
