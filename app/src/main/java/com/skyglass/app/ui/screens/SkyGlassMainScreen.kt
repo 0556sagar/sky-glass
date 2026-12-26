@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import com.skyglass.app.ui.components.tr
 
 import com.skyglass.app.ui.components.SkyThemePack
+import com.skyglass.app.ui.styles.*
 import com.skyglass.app.ui.components.SkyGlassAllInOneExtensionSection
 
 import android.Manifest
@@ -105,7 +106,7 @@ fun SkyGlassMainScreen(
     LaunchedEffect(initialRoute, state.weather != null) {
         if (initialRoute == "aqi" && state.weather != null) {
             val banner = if (state.needsLocationPermission || state.needsGpsEnable || state.errorMessage != null) 1 else 0
-            listState.animateScrollToItem(7 + banner + (state.weather?.alerts?.size ?: 0))
+            listState.animateScrollToItem(8 + banner + (state.weather?.alerts?.size ?: 0))
         }
     }
 
@@ -121,12 +122,22 @@ fun SkyGlassMainScreen(
         )
     }
 
+    val uiStyle = state.preferences.uiStyle
+    var tab by remember { mutableStateOf(0) }
+    val style = uiStyle.spec
+
+    CompositionLocalProvider(LocalUiStyle provides uiStyle) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (selectedPack == SkyThemePack.DEFAULT) skyGradient else Brush.verticalGradient(selectedPack.colors))
+            .background(when {
+                selectedPack != SkyThemePack.DEFAULT -> Brush.verticalGradient(selectedPack.colors)
+                style.bg != null -> Brush.verticalGradient(style.bg)
+                else -> skyGradient
+            })
     ) {
-        if (selectedPack == SkyThemePack.DEFAULT) {
+        SceneLayer(style.scene, state.weather?.current?.isDay ?: true)
+        if (selectedPack == SkyThemePack.DEFAULT && uiStyle == UiStyle.CLASSIC) {
             state.weather?.let { w ->
                 WeatherAnimationCanvas(
                     weatherCode = w.current.weatherCode,
@@ -162,7 +173,7 @@ fun SkyGlassMainScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = 8.dp,
-                        bottom = 96.dp
+                        bottom = 140.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -180,6 +191,24 @@ fun SkyGlassMainScreen(
                             onRefreshClick = { viewModel.refreshWeather(true) },
                             onSettingsClick = { showSettingsSheet = true }
                         )
+                    }
+
+                    item { StyleSwitch(prefs, viewModel::updatePreferences) }
+
+                    if (tab != 0) {
+                        item {
+                            when (tab) {
+                                1 -> StylesScreen(prefs.uiStyle) { picked ->
+                                    selectedPack = SkyThemePack.DEFAULT
+                                    viewModel.updatePreferences { it.copy(uiStyle = picked) }
+                                }
+                                2 -> UvScreen(bundle, prefs)
+                                3 -> CitiesScreen(state.savedCities, bundle, { viewModel.selectManualCity(it); tab = 0 }) { showCityDialog = true }
+                                4 -> ClockScreen(prefs)
+                                else -> FeedbackScreen(bundle.locationName)
+                            }
+                        }
+                        return@LazyColumn
                     }
 
                     // 2. Permission / GPS / Offline Banners
@@ -221,11 +250,13 @@ fun SkyGlassMainScreen(
 
                     // 4. Hero Temperature & Expandable Live Pill
                     item {
-                        HeroTemperatureSection(
-                            bundle = bundle,
-                            prefs = prefs
-                        )
+                        if (uiStyle == UiStyle.CLASSIC) HeroTemperatureSection(bundle = bundle, prefs = prefs)
+                        else StyledHero(bundle, prefs, uiStyle)
                     }
+
+                    if (uiStyle != UiStyle.CLASSIC) item { StyleForecast(bundle, prefs, uiStyle) }
+                    if (uiStyle != UiStyle.CLASSIC) item { StyleExtras(bundle, prefs) }
+                    if (uiStyle != UiStyle.CLASSIC) item { SunMoonAir(bundle, prefs, state.skyReport) }
 
                     item { CurrentDetailsCard(bundle, prefs) }
 
@@ -238,7 +269,7 @@ fun SkyGlassMainScreen(
                     }
 
                     // 6. 72H Hourly Forecast Strip
-                    item {
+                    if (uiStyle == UiStyle.CLASSIC) item {
                         HourlyForecastCard(
                             hourly = bundle.hourly,
                             prefs = prefs
@@ -254,7 +285,7 @@ fun SkyGlassMainScreen(
                     }
 
                     // 8. 7-Day / 14-Day Aligned Forecast Card
-                    item {
+                    if (uiStyle == UiStyle.CLASSIC) item {
                         DailyForecastCard(
                             dailyList = if (show14DayForecast) bundle.daily else bundle.daily.take(7),
                             show14Day = show14DayForecast,
@@ -300,6 +331,12 @@ fun SkyGlassMainScreen(
                 }
             }
         }
+        if (state.weather != null) {
+            StyleBottomBar(tab, { tab = it; }, Modifier.align(Alignment.BottomCenter))
+            if (uiStyle != UiStyle.CLASSIC && !state.preferences.onboardingDone) Onboarding { viewModel.updatePreferences { it.copy(onboardingDone = true) } }
+        }
+    }
+
     }
 
     if (showCityDialog) {
@@ -322,13 +359,15 @@ fun SkyGlassMainScreen(
 
 @Composable
 fun GlassContainer(content: @Composable ColumnScope.() -> Unit) {
+    val spec = LocalUiStyle.current.spec
+    val shape = RoundedCornerShape(spec.radius.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.White.copy(alpha = 0.12f))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
+            .clip(shape)
+            .background(spec.card)
+            .border(1.dp, spec.border, shape)
             .padding(16.dp),
         content = content
     )
@@ -626,6 +665,7 @@ private fun SettingsDialog(
         title = { Text(tr("Settings")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                ChoiceRow("UI style", UiStyle.values().toList(), prefs.uiStyle, { it.label }) { v -> onUpdate { it.copy(uiStyle = v) } }
                 SettingToggle("Fahrenheit", prefs.tempUnit == TempUnit.FAHRENHEIT) { on ->
                     onUpdate { it.copy(tempUnit = if (on) TempUnit.FAHRENHEIT else TempUnit.CELSIUS) }
                 }
