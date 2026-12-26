@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
         val initialShortcut = intent?.getStringExtra("shortcut_route")
         WeatherSyncWorker.schedule(applicationContext, dataSaver = false)
+        com.skyglass.app.work.EarthquakeWorker.schedule(applicationContext)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
                         SkyGlassMainScreen(viewModel = vm, initialRoute = initialShortcut)
 
                         if (state.weather != null) {
-                            Column(
+                            if (state.preferences.showQuickButtons) Column(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
                                     .navigationBarsPadding()
