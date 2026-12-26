@@ -1,0 +1,13 @@
+name: Feature Request
+description: What should be added, and why?
+labels: ["enhancement"]
+body:
+  - type: textarea
+    attributes:
+      label: Details
+      description: What should be added, and why?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App version and device
