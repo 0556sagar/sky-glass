@@ -1,0 +1,183 @@
+package com.skyglass.app.ui.styles
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.skyglass.app.domain.model.*
+import com.skyglass.app.ui.screens.GlassContainer
+import com.skyglass.app.utils.SkyGlassFormatters as F
+import kotlin.math.roundToInt
+
+enum class Scene { NONE, HILLS, HOUSE, STARS }
+
+class StyleSpec(
+    val bg: List<Color>?, val card: Color, val border: Color, val radius: Int,
+    val scene: Scene = Scene.NONE, val leftHero: Boolean = false, val heroSize: Int = 88,
+    val thin: Boolean = true
+)
+
+private fun c(v: Long) = Color(v)
+private val glass = c(0x1FFFFFFF)
+private val line = c(0x38FFFFFF)
+
+val UiStyle.spec: StyleSpec get() = when (this) {
+    UiStyle.CLASSIC -> StyleSpec(null, glass, line, 24)
+    UiStyle.NIGHT_SKY -> StyleSpec(listOf(c(0xFF020A2E), c(0xFF4A6FB5)), c(0x55081240), line, 16, Scene.HILLS)
+    UiStyle.SKYCAST -> StyleSpec(listOf(c(0xFF2F5FA8), c(0xFF1A1D2E), c(0xFF1A1D2E)), c(0x14FFFFFF), Color.Transparent, 16)
+    UiStyle.FOREST -> StyleSpec(listOf(c(0xFF4B4F52), c(0xFF3C5A2E), c(0xFF1F2E1A)), glass, line, 22, Scene.HILLS)
+    UiStyle.AMOLED_MINIMAL -> StyleSpec(listOf(Color.Black, Color.Black), Color.Black, Color.Transparent, 0, heroSize = 104)
+    UiStyle.ORANGE -> StyleSpec(listOf(c(0xFFEF6C35), c(0xFFB9481C)), c(0x2EFFFFFF), line, 18, leftHero = true, heroSize = 112)
+    UiStyle.TORONTO -> StyleSpec(listOf(c(0xFF2E335A), c(0xFF1C1B33)), c(0xFF342F66), Color.Transparent, 30, leftHero = true, thin = false)
+    UiStyle.COZY_HOUSE -> StyleSpec(listOf(c(0xFF2E335A), c(0xFF5B3A8C)), c(0x66271F52), c(0x55B59CFF), 22, Scene.HOUSE)
+    UiStyle.PASTEL -> StyleSpec(listOf(c(0xFF9B8CE0), c(0xFFD9809A), c(0xFFC9906F)), glass, c(0x66FFFFFF), 20)
+    UiStyle.BOLD_GRID -> StyleSpec(listOf(c(0xFF4A7BD0), c(0xFF2F5BAA)), Color.Transparent, c(0x80FFFFFF), 0, leftHero = true, thin = false)
+    UiStyle.THUNDER_3D -> StyleSpec(listOf(c(0xFF2B3A7A), c(0xFF0A0E2A)), c(0x221E90FF), c(0x554C8DFF), 24, Scene.STARS, heroSize = 120, thin = false)
+    UiStyle.SUNSET -> StyleSpec(listOf(c(0xFF0A2A5E), c(0xFF8A4A8C), c(0xFFD9606A)), glass, line, 22, Scene.HOUSE, leftHero = true, heroSize = 112)
+    UiStyle.DARK_CARDS -> StyleSpec(listOf(c(0xFF121214), c(0xFF121214)), c(0xFF222226), Color.Transparent, 18, leftHero = true, heroSize = 72)
+    UiStyle.ROYAL_BLUE -> StyleSpec(listOf(c(0xFF182E91), c(0xFF182E91)), c(0x1AFFFFFF), line, 22)
+}
+
+val LocalUiStyle = staticCompositionLocalOf { UiStyle.CLASSIC }
+
+@Composable
+private fun T(s: String, size: Int = 14, dim: Boolean = false, bold: Boolean = false) =
+    Text(s, color = Color.White.copy(alpha = if (dim) 0.7f else 1f), fontSize = size.sp,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+
+@Composable
+fun SceneLayer(scene: Scene, isDay: Boolean) {
+    if (scene == Scene.NONE) return
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        if (!isDay || scene == Scene.STARS) repeat(70) { i ->
+            drawCircle(Color.White.copy(alpha = 0.6f), 1f + i % 3, Offset((i * 137 % 101) / 101f * w, (i * 71 % 97) / 97f * h * 0.6f))
+        }
+        if (scene != Scene.STARS) {
+            val hill = Path().apply {
+                moveTo(0f, h * 0.82f)
+                cubicTo(w * 0.3f, h * 0.74f, w * 0.6f, h * 0.9f, w, h * 0.79f)
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(hill, Color(0xFF3F6B24).copy(alpha = 0.85f))
+        }
+        if (scene == Scene.HOUSE) {
+            val x = w * 0.3f
+            val y = h * 0.74f
+            val s = w * 0.4f
+            drawRect(Color(0xFF26264A), Offset(x, y), Size(s, s * 0.45f))
+            drawPath(Path().apply { moveTo(x - 20f, y); lineTo(x + s / 2, y - s * 0.35f); lineTo(x + s + 20f, y); close() }, Color(0xFFB98BC4))
+            listOf(0.15f, 0.65f).forEach { drawRect(Color(0xFFFFD77A), Offset(x + s * it, y + s * 0.12f), Size(s * 0.18f, s * 0.2f)) }
+        }
+    }
+}
+
+@Composable
+fun StyledHero(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
+    val s = style.spec
+    val now = b.current
+    val align = if (s.leftHero) Alignment.Start else Alignment.CenterHorizontally
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = align) {
+        if (style != UiStyle.AMOLED_MINIMAL) WeatherIcon(now.weatherCode, now.isDay, if (style == UiStyle.THUNDER_3D) 180.dp else 110.dp)
+        Text(F.formatTemp(now.tempC, p.tempUnit, true), color = Color.White, fontSize = s.heroSize.sp,
+            fontWeight = if (s.thin) FontWeight.Light else FontWeight.Bold)
+        T(F.getWmoCondition(now.weatherCode, p.language), 18)
+        b.daily.firstOrNull()?.let {
+            T("↑ ${F.formatTemp(it.maxTempC, p.tempUnit)}   ↓ ${F.formatTemp(it.minTempC, p.tempUnit)}", dim = true)
+            if (style == UiStyle.AMOLED_MINIMAL) {
+                Spacer(Modifier.height(32.dp))
+                WeatherIcon(now.weatherCode, now.isDay, 140.dp)
+                T("🌅 ${it.sunriseIso.takeLast(5)}    🌇 ${it.sunsetIso.takeLast(5)}", dim = true)
+            }
+        }
+        T("Feels like ${F.formatTemp(now.feelsLikeC, p.tempUnit)}", dim = true)
+    }
+}
+
+/** Extra modules taken from the reference designs. Shown for every non-classic style. */
+@Composable
+fun StyleExtras(b: WeatherBundle, p: UserPreferences) {
+    val now = b.current
+    val rain = b.hourly.take(12).maxOfOrNull { it.precipProbPercent } ?: 0
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        GlassContainer {
+            T("✨ Smart summary", bold = true)
+            T(F.getWmoCondition(now.weatherCode, p.language) + " right now")
+            T(if (rain >= 40) "☔ Rain likely ($rain%), keep an umbrella nearby" else "🌂 Low chance of rain ($rain%)")
+            T("👕 " + F.getClothingAdvice(now.tempC, rain, now.windSpeedKmh))
+        }
+        GlassContainer {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf("💧 Humidity" to "${now.humidityPercent}%", "👁 Visibility" to "${now.visibilityKm.roundToInt()} km",
+                    "🌡 Dew point" to F.formatTemp(now.dewPointC, p.tempUnit)).forEach { (k, v) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { T(v, 22, bold = true); T(k, 12, true) }
+                }
+            }
+        }
+        GlassContainer {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    T("Wind", bold = true)
+                    T(F.formatWind(now.windSpeedKmh, p.windUnit), 26)
+                    T("Gusts ${F.formatWind(now.windGustsKmh, p.windUnit)}", dim = true)
+                    T(F.getWindDirectionLabel(now.windDirectionDeg), dim = true)
+                }
+                Canvas(Modifier.size(96.dp)) {
+                    drawCircle(Color.White.copy(alpha = 0.4f), style = Stroke(10f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 9f))))
+                    // API gives the direction the wind comes from
+                    rotate(now.windDirectionDeg.toFloat()) {
+                        drawLine(Color.White, Offset(center.x, size.height * 0.85f), Offset(center.x, size.height * 0.15f), 6f, StrokeCap.Round)
+                        drawCircle(Color(0xFFFF8A4C), 9f, Offset(center.x, size.height * 0.15f))
+                    }
+                }
+            }
+        }
+        GaugeBar("☀️ UV index", "${now.uvIndex.roundToInt()}", (now.uvIndex / 11.0).toFloat(),
+            when { now.uvIndex < 3 -> "Low risk"; now.uvIndex < 6 -> "Wear sunscreen"; now.uvIndex < 8 -> "High: cover up"; else -> "Avoid midday sun" })
+        GaugeBar("🧭 Pressure", F.formatPressure(now.pressureHpa, p.pressureUnit), ((now.pressureHpa - 970) / 70).toFloat(),
+            if (now.pressureTrend3h >= 0) "Rising or steady" else "Falling")
+        GlassContainer {
+            T("Temperature range", bold = true)
+            val days = b.daily.take(10)
+            val lo = days.minOfOrNull { it.minTempC } ?: 0.0
+            val span = ((days.maxOfOrNull { it.maxTempC } ?: 1.0) - lo).coerceAtLeast(1.0)
+            days.forEach { d ->
+                Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(52.dp)) { T(d.dateIso.takeLast(5), 12, true) }
+                    Box(Modifier.width(44.dp)) { T(F.formatTemp(d.minTempC, p.tempUnit), 12) }
+                    Canvas(Modifier.weight(1f).height(6.dp)) {
+                        val a = ((d.minTempC - lo) / span).toFloat() * size.width
+                        val z = ((d.maxTempC - lo) / span).toFloat() * size.width
+                        drawLine(Color.White.copy(alpha = 0.2f), Offset(0f, center.y), Offset(size.width, center.y), size.height, StrokeCap.Round)
+                        drawLine(Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFFFFB020)), 0f, size.width), Offset(a, center.y), Offset(z, center.y), size.height, StrokeCap.Round)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    T(F.formatTemp(d.maxTempC, p.tempUnit), 12)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GaugeBar(title: String, value: String, fraction: Float, note: String) = GlassContainer {
+    T(title, bold = true)
+    T(value, 28)
+    Canvas(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(5.dp)) {
+        drawLine(Brush.horizontalGradient(listOf(Color.Green, Color.Yellow, Color.Red, Color.Magenta)),
+            Offset(0f, center.y), Offset(size.width, center.y), size.height, StrokeCap.Round)
+        drawCircle(Color.White, 10f, Offset(fraction.coerceIn(0f, 1f) * size.width, center.y))
+    }
+    T(note, 12, true)
+}
