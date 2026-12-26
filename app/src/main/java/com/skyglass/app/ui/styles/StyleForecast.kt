@@ -99,7 +99,7 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            L(d.dateIso.takeLast(5))
+                            L(epochText(d.dateIso, "EEE d MMM"))
                             L(F.getWmoCondition(d.weatherCode, p.language), 12, 0.7f)
                         }
                         WeatherIcon(d.weatherCode, true, 36.dp)

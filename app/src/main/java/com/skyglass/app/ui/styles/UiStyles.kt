@@ -103,7 +103,7 @@ fun StyledHero(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
             if (style == UiStyle.AMOLED_MINIMAL) {
                 Spacer(Modifier.height(32.dp))
                 WeatherIcon(now.weatherCode, now.isDay, 140.dp)
-                T("🌅 ${it.sunriseIso.takeLast(5)}    🌇 ${it.sunsetIso.takeLast(5)}", dim = true)
+                T("🌅 ${epochText(it.sunriseIso, if (p.use24Hour) "HH:mm" else "h:mm a")}    🌇 ${epochText(it.sunsetIso, if (p.use24Hour) "HH:mm" else "h:mm a")}", dim = true)
             }
         }
         T("Feels like ${F.formatTemp(now.feelsLikeC, p.tempUnit)}", dim = true)
@@ -159,7 +159,7 @@ fun StyleExtras(b: WeatherBundle, p: UserPreferences) {
             val span = ((days.maxOfOrNull { it.maxTempC } ?: 1.0) - lo).coerceAtLeast(1.0)
             days.forEach { d ->
                 Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(52.dp)) { T(d.dateIso.takeLast(5), 12, true) }
+                    Box(Modifier.width(52.dp)) { T(epochText(d.dateIso, "EEE d MMM"), 12, true) }
                     Box(Modifier.width(44.dp)) { T(F.formatTemp(d.minTempC, p.tempUnit), 12) }
                     Canvas(Modifier.weight(1f).height(6.dp)) {
                         val a = ((d.minTempC - lo) / span).toFloat() * size.width

@@ -89,7 +89,7 @@ fun SunMoonAir(b: WeatherBundle, p: UserPreferences, r: SkyIntelligenceReport?) 
                     val a = PI * (1 + r.sunProgress.coerceIn(0f, 1f))
                     drawCircle(Color(0xFFFFB020), 14f, Offset(c.x + radius * cos(a).toFloat(), c.y + radius * sin(a).toFloat()))
                 }
-                b.daily.firstOrNull()?.let { W("🌅 ${it.sunriseIso.takeLast(5)}      🌇 ${it.sunsetIso.takeLast(5)}") }
+                b.daily.firstOrNull()?.let { W("🌅 ${epochText(it.sunriseIso, if (p.use24Hour) "HH:mm" else "h:mm a")}      🌇 ${epochText(it.sunsetIso, if (p.use24Hour) "HH:mm" else "h:mm a")}") }
                 W("Golden hour: ${r.morningGoldenHour} and ${r.eveningGoldenHour}", 12)
             }
             GlassContainer {
