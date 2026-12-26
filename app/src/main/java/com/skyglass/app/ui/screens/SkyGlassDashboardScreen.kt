@@ -532,7 +532,7 @@ fun SkyGlassDashboardScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // Bottom Pill Navigation
-            GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 28.dp) {
+            GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 28) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -571,9 +571,9 @@ private fun wmoToWeatherType(code: Int): WeatherType = when (code) {
     0, 1 -> WeatherType.SUN
     2, 3 -> WeatherType.MOON_CLOUD
     45, 48 -> WeatherType.CLOUD
-    51..67, 80..82 -> WeatherType.RAIN
-    71..77, 85, 86 -> WeatherType.SNOW
-    95..99 -> WeatherType.THUNDER
+    in 51..67, in 80..82 -> WeatherType.RAIN
+    in 71..77, 85, 86 -> WeatherType.SNOW
+    in 95..99 -> WeatherType.THUNDER
     else -> WeatherType.CLOUD
 }
 
