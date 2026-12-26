@@ -13,8 +13,10 @@ android {
         applicationId = "com.skyglass.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        val buildNumber = rootProject.file("version.properties").takeIf { it.exists() }
+            ?.readText()?.substringAfter("VERSION_CODE=")?.trim()?.toIntOrNull() ?: 1
+        versionCode = (findProperty("buildNumber") as String?)?.toInt() ?: buildNumber
+        versionName = "1.0.$versionCode"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
