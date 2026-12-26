@@ -1,0 +1,13 @@
+name: Bug Report
+description: What happened, and how can it be reproduced?
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: Details
+      description: What happened, and how can it be reproduced?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App version and device
