@@ -35,13 +35,24 @@ jobs:
           fi
           chmod +x gradlew
 
+      - name: Pick next version
+        run: echo "NEXT=$(( $(cut -d= -f2 version.properties) + 1 ))" >> $GITHUB_ENV
+
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace -PbuildNumber=$NEXT
+
+      - name: Save version (runs only if the build passed)
+        run: |
+          echo "VERSION_CODE=$NEXT" > version.properties
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Version 1.0.$NEXT [skip ci]" version.properties
+          git pull --rebase && git push
 
       - name: Generate Auto Version & Rename APK
         id: version
         run: |
-          TAG="v1.0.${{ github.run_number }}"
+          TAG="v1.0.$NEXT"
           APK_NAME="Sky-Glass-${TAG}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
           echo "tag=$TAG" >> $GITHUB_OUTPUT
