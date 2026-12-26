@@ -47,7 +47,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git commit -m "Version 1.0.$NEXT [skip ci]" version.properties
-          git pull --rebase && git push
+          git pull --rebase --autostash && git push
 
       - name: Generate Auto Version & Rename APK
         id: version
