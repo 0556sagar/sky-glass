@@ -1,5 +1,9 @@
 package com.skyglass.app.ui.screens
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
 import com.skyglass.app.ui.components.WeatherAnimationCanvas
 
 
@@ -125,6 +129,12 @@ fun SkyGlassMainScreen(
     val uiStyle = state.preferences.uiStyle
     var tab by remember { mutableStateOf(0) }
     val style = uiStyle.spec
+    val systemContext = androidx.compose.ui.platform.LocalContext.current
+    val system24 = android.text.format.DateFormat.is24HourFormat(systemContext)
+    LaunchedEffect(state.preferences.followSystemTime, system24) {
+        if (state.preferences.followSystemTime && state.preferences.use24Hour != system24)
+            viewModel.updatePreferences { it.copy(use24Hour = system24) }
+    }
 
     CompositionLocalProvider(LocalUiStyle provides uiStyle) {
     Box(
@@ -137,6 +147,11 @@ fun SkyGlassMainScreen(
             })
     ) {
         SceneLayer(style.scene, state.weather?.current?.isDay ?: true)
+        if (uiStyle == UiStyle.CLASSIC) state.weather?.let { DriftingClouds(it.current.cloudCoverPercent) }
+        val cityFade = remember { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(state.weather?.locationName) {
+            if (uiStyle == UiStyle.CLASSIC) { cityFade.snapTo(0f); cityFade.animateTo(1f, androidx.compose.animation.core.tween(700)) }
+        }
         if (selectedPack == SkyThemePack.DEFAULT && uiStyle == UiStyle.CLASSIC) {
             state.weather?.let { w ->
                 WeatherAnimationCanvas(
@@ -168,9 +183,27 @@ fun SkyGlassMainScreen(
                 val bundle = state.weather!!
                 val prefs = state.preferences
 
+                val cities = state.savedCities
+                val current = cities.indexOfFirst { it.name == bundle.locationName }
+                val swipe = if (uiStyle == UiStyle.CLASSIC && cities.size > 1) Modifier.pointerInput(cities, current) {
+                    var dragged = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragged = 0f },
+                        onDragEnd = {
+                            if (kotlin.math.abs(dragged) > 120f) {
+                                val next = (current.coerceAtLeast(0) + if (dragged < 0) 1 else -1).mod(cities.size)
+                                viewModel.selectManualCity(cities[next])
+                            }
+                        }
+                    ) { _, amount -> dragged += amount }
+                } else Modifier
+
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().then(swipe).graphicsLayer {
+                        alpha = cityFade.value
+                        translationX = (1f - cityFade.value) * 120f
+                    },
                     contentPadding = PaddingValues(
                         top = 8.dp,
                         bottom = 140.dp
@@ -192,8 +225,6 @@ fun SkyGlassMainScreen(
                             onSettingsClick = { showSettingsSheet = true }
                         )
                     }
-
-                    item { StyleSwitch(prefs, viewModel::updatePreferences) }
 
                     if (tab != 0) {
                         item {
@@ -255,8 +286,6 @@ fun SkyGlassMainScreen(
                     }
 
                     if (uiStyle != UiStyle.CLASSIC) item { StyleForecast(bundle, prefs, uiStyle) }
-                    if (uiStyle != UiStyle.CLASSIC) item { StyleExtras(bundle, prefs) }
-                    if (uiStyle != UiStyle.CLASSIC) item { SunMoonAir(bundle, prefs, state.skyReport) }
 
                     item { CurrentDetailsCard(bundle, prefs) }
 
@@ -307,7 +336,7 @@ fun SkyGlassMainScreen(
                     item { AlertHistoryCard(state.alertLog) }
 
                     state.skyReport?.let { report ->
-                        item { SunMoonCard(report) }
+                        item { SunMoonCard(report, bundle, prefs.use24Hour) }
                         item { SkyDetailsCard(bundle, report, prefs) }
                     }
 
@@ -331,6 +360,14 @@ fun SkyGlassMainScreen(
                 }
             }
         }
+        if (uiStyle == UiStyle.CLASSIC && state.savedCities.size > 1) {
+            Row(Modifier.align(Alignment.TopCenter).statusBarsPadding(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                state.savedCities.forEach { city ->
+                    Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp))
+                        .background(Color.White.copy(alpha = if (city.name == state.weather?.locationName) 1f else 0.4f)))
+                }
+            }
+        }
         if (state.weather != null) {
             StyleBottomBar(tab, { tab = it; }, Modifier.align(Alignment.BottomCenter))
             if (uiStyle != UiStyle.CLASSIC && !state.preferences.onboardingDone) Onboarding { viewModel.updatePreferences { it.copy(onboardingDone = true) } }
@@ -338,6 +375,12 @@ fun SkyGlassMainScreen(
     }
 
     }
+
+    LaunchedEffect(state.preferences.syncHours, state.preferences.dataSaver) {
+        com.skyglass.app.work.WeatherSyncWorker.schedule(systemContext.applicationContext, state.preferences.dataSaver, state.preferences.syncHours)
+    }
+    QuakeWatch(state.preferences, state.weather)
+    Aperture()
 
     if (showCityDialog) {
         CityDialog(
@@ -560,8 +603,10 @@ private fun DailyForecastCard(
                 Canvas(Modifier.weight(1.2f).height(6.dp).padding(horizontal = 4.dp)) {
                     val low = dailyList.minOf { it.minTempC }
                     val span = (dailyList.maxOf { it.maxTempC } - low).coerceAtLeast(1.0)
-                    val start = ((d.minTempC - low) / span).toFloat() * size.width
-                    val end = ((d.maxTempC - low) / span).toFloat() * size.width
+                    val from = ((d.minTempC - low) / span).toFloat().coerceIn(0f, 0.92f)
+                    val width = ((d.maxTempC - d.minTempC) / span).toFloat().coerceIn(0.08f, 1f - from)
+                    val start = from * size.width
+                    val end = (from + width) * size.width
                     drawRoundRect(Color.White.copy(alpha = 0.15f), cornerRadius = CornerRadius(size.height))
                     drawRoundRect(
                         Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFFF97316))),
@@ -591,7 +636,7 @@ private fun AirQualityCard(aqiData: AirQualityData, standard: AqiStandard) {
 }
 
 @Composable
-private fun SunMoonCard(report: SkyIntelligenceReport) {
+private fun SunMoonCard(report: SkyIntelligenceReport, bundle: WeatherBundle, use24Hour: Boolean) {
     GlassContainer {
         Text(tr("Sun & Moon"), color = Color.White, fontWeight = FontWeight.Bold)
         Canvas(Modifier.fillMaxWidth().height(90.dp)) {
@@ -606,11 +651,20 @@ private fun SunMoonCard(report: SkyIntelligenceReport) {
             )
             val a = PI * (1.0 - report.sunProgress.coerceIn(0f, 1f))
             drawCircle(
-                Color(0xFFFFD54F), 7.dp.toPx(),
+                if (report.isNight) Color(0xFFE5E7EB) else Color(0xFFFFD54F), 7.dp.toPx(),
                 Offset(pad + rx + rx * cos(a).toFloat(), base - ry * sin(a).toFloat())
             )
         }
         Text("Golden hour: ${report.eveningGoldenHour}", color = Color.White)
+        val (rise, set) = remember(bundle.latitude, bundle.longitude, bundle.lastUpdatedEpochMillis) {
+            // midnight in the phone's time zone
+            val midnight = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0)
+            }.timeInMillis / 1000
+            com.skyglass.app.domain.engine.MoonTimes.riseSet(midnight, bundle.latitude, bundle.longitude)
+        }
+        fun time(t: Long?) = t?.let { java.text.SimpleDateFormat(if (use24Hour) "HH:mm" else "h:mm a", java.util.Locale.getDefault()).format(java.util.Date(it * 1000)) } ?: "none today"
+        Text("Moonrise: ${time(rise)}  •  Moonset: ${time(set)}", color = Color.White)
         Text("Moon: ${report.moonPhaseName} (${report.moonIlluminationPercent}%)", color = Color.White)
         Text("Stargazing: ${report.stargazingLabel}", color = White70)
     }
@@ -672,7 +726,34 @@ private fun SettingsDialog(
                 ChoiceRow("Wind", WindUnit.values().toList(), prefs.windUnit, { it.symbol }) { u -> onUpdate { it.copy(windUnit = u) } }
                 ChoiceRow("Pressure", PressureUnit.values().toList(), prefs.pressureUnit, { it.symbol }) { u -> onUpdate { it.copy(pressureUnit = u) } }
                 ChoiceRow("Theme", AppThemeMode.values().toList(), prefs.themeMode, { it.name.removePrefix("GLASS_").lowercase() }) { m -> onUpdate { it.copy(themeMode = m) } }
-                SettingToggle("24-hour time", prefs.use24Hour) { on -> onUpdate { it.copy(use24Hour = on) } }
+                SettingToggle("Earthquake warnings", prefs.quakeEnabled) { on -> onUpdate { it.copy(quakeEnabled = on) } }
+                ChoiceRow("Minimum magnitude", listOf(3.0, 4.0, 5.0), prefs.quakeMinMag, { "$it+" }) { v -> onUpdate { it.copy(quakeMinMag = v) } }
+                ChoiceRow("Alert radius", listOf(100, 250, 500, 1000), prefs.quakeRadiusKm, { "$it km" }) { v -> onUpdate { it.copy(quakeRadiusKm = v) } }
+                val alarmContext = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.material3.Button(onClick = {
+                    com.skyglass.app.work.EarthquakeAlert.play(alarmContext)
+                    com.skyglass.app.work.EarthquakeAlert.notify(alarmContext, com.skyglass.app.work.Quake("test", 5.0, "Test alert, not a real earthquake"))
+                }) { Text("Test Earthquake Sound & Alert") }
+                SettingToggle("Floating buttons", prefs.showQuickButtons) { on -> onUpdate { it.copy(showQuickButtons = on) } }
+                SettingToggle("Haptics", prefs.hapticsEnabled) { on -> onUpdate { it.copy(hapticsEnabled = on) } }
+                SettingToggle("Data saver", prefs.dataSaver) { on -> onUpdate { it.copy(dataSaver = on) } }
+                ChoiceRow("Background sync", listOf(1, 2, 6, 12), prefs.syncHours, { "$it h" }) { v -> onUpdate { it.copy(syncHours = v) } }
+                ChoiceRow("Wind alert above", listOf(25, 35, 50, 70), prefs.windAlertThresholdKmh, { "$it km/h" }) { v -> onUpdate { it.copy(windAlertThresholdKmh = v) } }
+                val cacheContext = androidx.compose.ui.platform.LocalContext.current
+                val scope = rememberCoroutineScope()
+                androidx.compose.material3.TextButton(onClick = {
+                    scope.launch {
+                        com.skyglass.app.data.local.SkyGlassPreferencesStore(cacheContext).clearWeatherCache()
+                        android.widget.Toast.makeText(cacheContext, "Cache cleared", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Clear weather cache") }
+                val timeContext = androidx.compose.ui.platform.LocalContext.current
+                ChoiceRow("Time format", listOf("12-hour", "24-hour", "System"),
+                    if (prefs.followSystemTime) "System" else if (prefs.use24Hour) "24-hour" else "12-hour", { it }) { v ->
+                    val system = v == "System"
+                    val is24 = if (system) android.text.format.DateFormat.is24HourFormat(timeContext) else v == "24-hour"
+                    onUpdate { it.copy(followSystemTime = system, use24Hour = is24) }
+                }
                 SettingToggle("US AQI", prefs.aqiStandard == AqiStandard.US) { on ->
                     onUpdate { it.copy(aqiStandard = if (on) AqiStandard.US else AqiStandard.CPCB) }
                 }
