@@ -1,0 +1,213 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
+package com.skyglass.app.ui.styles
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.skyglass.app.domain.engine.SkyIntelligenceReport
+import com.skyglass.app.domain.model.*
+import com.skyglass.app.ui.screens.GlassContainer
+import com.skyglass.app.utils.SkyGlassFormatters as F
+import java.text.SimpleDateFormat
+import java.util.*
+import kotlin.math.*
+import kotlinx.coroutines.delay
+
+typealias Update = ((UserPreferences) -> UserPreferences) -> Unit
+
+@Composable
+private fun W(s: String, size: Int = 14) = Text(s, color = Color.White, fontSize = size.sp)
+
+private fun Context.open(i: Intent) { runCatching { startActivity(i) } }
+
+@Composable
+fun StyleSwitch(p: UserPreferences, update: Update) = GlassContainer {
+    val on = p.uiStyle != UiStyle.CLASSIC
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { W(if (on) "New UI: ${p.uiStyle.label}" else "New UI") }
+        Switch(on, { v -> update { it.copy(uiStyle = if (v) UiStyle.NIGHT_SKY else UiStyle.CLASSIC) } })
+    }
+    if (on) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        UiStyle.values().drop(1).forEach { s ->
+            FilterChip(s == p.uiStyle, { update { it.copy(uiStyle = s) } }, label = { W(s.label, 12) })
+        }
+    }
+}
+
+@Composable
+fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier) {
+    Row(modifier.navigationBarsPadding().padding(12.dp).clip(RoundedCornerShape(32.dp))
+        .background(Color(0xE6151827)).padding(6.dp)) {
+        listOf("🏠" to "Home", "🎨" to "UI", "☀️" to "UV", "🏙" to "Cities", "🕒" to "Clock", "💬" to "Feedback").forEachIndexed { i, (icon, name) ->
+            Column(Modifier.clip(RoundedCornerShape(24.dp)).background(if (i == tab) Color(0x553D8BFF) else Color.Transparent)
+                .clickable { onTab(i) }.padding(horizontal = 7.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                W(icon, 18); W(name, 10)
+            }
+        }
+    }
+}
+
+@Composable
+fun SunMoonAir(b: WeatherBundle, p: UserPreferences, r: SkyIntelligenceReport?) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        val us = p.aqiStandard == AqiStandard.US
+        val aqi = if (us) b.airQuality.usAqi else b.airQuality.cpcbAqi
+        GlassContainer {
+            W("Air quality (${p.aqiStandard.name})"); W("$aqi", 34)
+            Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                drawLine(Brush.horizontalGradient(listOf(Color.Green, Color.Yellow, Color(0xFFFF8800), Color.Red, Color.Magenta)),
+                    Offset(0f, center.y), Offset(size.width, center.y), 12f, StrokeCap.Round)
+                drawCircle(Color.White, 11f, Offset((aqi / 500f).coerceIn(0f, 1f) * size.width, center.y))
+            }
+            W("PM2.5 ${b.airQuality.pm25}   PM10 ${b.airQuality.pm10}", 12)
+        }
+        if (r != null) {
+            GlassContainer {
+                W("Sunrise and sunset")
+                Canvas(Modifier.fillMaxWidth().height(110.dp)) {
+                    val radius = minOf(size.width / 2, size.height) - 12f
+                    val c = Offset(size.width / 2, size.height - 4f)
+                    drawArc(Color.White.copy(alpha = 0.5f), 180f, 180f, false, Offset(c.x - radius, c.y - radius),
+                        Size(radius * 2, radius * 2), style = Stroke(4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))))
+                    val a = PI * (1 + r.sunProgress.coerceIn(0f, 1f))
+                    drawCircle(Color(0xFFFFB020), 14f, Offset(c.x + radius * cos(a).toFloat(), c.y + radius * sin(a).toFloat()))
+                }
+                b.daily.firstOrNull()?.let { W("🌅 ${it.sunriseIso.takeLast(5)}      🌇 ${it.sunsetIso.takeLast(5)}") }
+                W("Golden hour: ${r.morningGoldenHour} and ${r.eveningGoldenHour}", 12)
+            }
+            GlassContainer {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { W(r.moonPhaseName, 18); W("Illumination ${r.moonIlluminationPercent}%", 12) }
+                    Canvas(Modifier.size(80.dp)) {
+                        drawCircle(Color(0xFFD9DCE8))
+                        listOf(0.35f to 0.3f, 0.62f to 0.55f, 0.4f to 0.7f).forEach { (x, y) ->
+                            drawCircle(Color(0xFFB4B8C8), size.width * 0.09f, Offset(size.width * x, size.height * y))
+                        }
+                        drawCircle(Color.Black.copy(alpha = 0.75f * (1 - r.moonIlluminationPercent / 100f)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun UvScreen(b: WeatherBundle, p: UserPreferences) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val uv = b.current.uvIndex
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        W("UV index", 18); W("${uv.roundToInt()}", 160)
+        W(if (uv < 3) "Low risk" else if (uv < 6) "Moderate: apply sunscreen" else if (uv < 8) "High: use protection" else "Very high: avoid midday sun")
+    }
+    GlassContainer { W("🕶 Sunglasses      🧴 Sunscreen      🧢 Cap") }
+    GlassContainer {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            b.hourly.take(24).forEach { h ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    W(F.formatEpochTime(h.epochSeconds, p.use24Hour), 12)
+                    W(if (h.uvIndex < 3) "🟢" else if (h.uvIndex < 6) "🟡" else if (h.uvIndex < 8) "🟠" else "🔴")
+                    W("${h.uvIndex.roundToInt()}")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CitiesScreen(saved: List<SavedCity>, b: WeatherBundle, onSelect: (SavedCity) -> Unit, onAdd: () -> Unit) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        GlassContainer { W("Manage cities", 22); Button(onClick = onAdd) { Text("Search and add city") } }
+        saved.forEach { city ->
+            Box(Modifier.clickable { onSelect(city) }) {
+                GlassContainer { W(city.alias.ifBlank { city.name }, 18); W(listOf(city.admin1, city.country).filter { it.isNotBlank() }.joinToString(", "), 12) }
+            }
+        }
+        GlassContainer {
+            W("📍 ${b.locationName}")
+            Button(onClick = { context.open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${b.latitude},${b.longitude}?z=11"))) }) { Text("Open in map app") }
+        }
+    }
+}
+
+@Composable
+fun ClockScreen(p: UserPreferences) {
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf("🇮🇳 India" to "Asia/Kolkata", "🇬🇧 London" to "Europe/London", "🇺🇸 New York" to "America/New_York",
+            "🇦🇪 Dubai" to "Asia/Dubai", "🇯🇵 Tokyo" to "Asia/Tokyo").forEach { (name, zone) ->
+            val fmt = SimpleDateFormat(if (p.use24Hour) "HH:mm:ss" else "hh:mm:ss a", Locale.US).apply { timeZone = TimeZone.getTimeZone(zone) }
+            GlassContainer { W(name); W(fmt.format(now), 40) }
+        }
+    }
+}
+
+@Composable
+fun FeedbackScreen(city: String) = GlassContainer {
+    val context = LocalContext.current
+    var picked by remember { mutableStateOf("") }
+    W("How is the weather right now?", 20)
+    listOf("☀️ Sunny", "⛅ Partly cloudy", "☁️ Cloudy", "🌧 Rainy", "⛈ Thunderstorm", "❄️ Snowfall", "🌫 Foggy").forEach {
+        FilterChip(picked == it, { picked = it }, label = { W(it) })
+    }
+    Button(enabled = picked.isNotEmpty(), onClick = {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Weather in $city: $picked")
+        context.open(Intent.createChooser(send, "Share feedback"))
+    }) { Text("Share") }
+}
+
+@Composable
+fun Onboarding(onDone: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF151A3A), Color(0xFF3B4A8C)))).clickable(enabled = false) {}.padding(32.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        WeatherIcon(95, true, 200.dp)
+        W("Discover the weather in your city", 30)
+        W("Plan your day without surprises", 14)
+        Spacer(Modifier.height(32.dp))
+        Button(onClick = onDone) { Text("Get started") }
+    }
+}
+
+/** UI tab: a preview of every style, tap one to apply it. */
+@Composable
+fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.padding(horizontal = 16.dp)) { W("Choose your UI", 24) }
+    UiStyle.values().toList().chunked(2).forEach { pair ->
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            pair.forEach { style ->
+                val s = style.spec
+                val shape = RoundedCornerShape(s.radius.coerceAtMost(16).dp)
+                Column(
+                    Modifier.weight(1f).height(180.dp).clip(RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(s.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
+                        .border(if (style == current) 3.dp else 1.dp, if (style == current) Color.White else Color(0x44FFFFFF), RoundedCornerShape(20.dp))
+                        .clickable { onPick(style) }.padding(12.dp),
+                    horizontalAlignment = if (s.leftHero) Alignment.Start else Alignment.CenterHorizontally
+                ) {
+                    WeatherIcon(2, true, 44.dp)
+                    W("24°", 30)
+                    Box(Modifier.fillMaxWidth().height(32.dp).clip(shape).background(s.card).border(1.dp, s.border, shape))
+                    Spacer(Modifier.weight(1f))
+                    W(if (style == current) "✓ ${style.label}" else style.label, 13)
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}

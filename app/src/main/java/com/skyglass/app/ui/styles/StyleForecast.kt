@@ -1,0 +1,112 @@
+package com.skyglass.app.ui.styles
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.skyglass.app.domain.model.*
+import com.skyglass.app.ui.screens.GlassContainer
+import com.skyglass.app.utils.SkyGlassFormatters as F
+
+/** Own vector weather icon, driven by the WMO code. */
+@Composable
+fun WeatherIcon(code: Int, isDay: Boolean, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        if (code <= 2) {
+            if (isDay) drawCircle(Brush.linearGradient(listOf(Color(0xFFFFE259), Color(0xFFFF8F1F))), w * 0.28f, Offset(w * 0.55f, w * 0.4f))
+            else {
+                val moon = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(w * 0.52f, w * 0.4f), w * 0.3f)) }
+                val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(w * 0.68f, w * 0.3f), w * 0.26f)) }
+                drawPath(Path.combine(PathOperation.Difference, moon, cut), Color(0xFFE8E6FF))
+            }
+        }
+        if (code > 0) {
+            val cloud = if (code >= 95) Color(0xFFB9C0D4) else Color(0xFFF1F5FF)
+            drawCircle(cloud, w * 0.17f, Offset(w * 0.33f, w * 0.57f))
+            drawCircle(cloud, w * 0.23f, Offset(w * 0.53f, w * 0.49f))
+            drawCircle(cloud, w * 0.15f, Offset(w * 0.73f, w * 0.59f))
+            drawRect(cloud, Offset(w * 0.33f, w * 0.57f), Size(w * 0.4f, w * 0.17f))
+        }
+        when {
+            code >= 95 -> drawPath(Path().apply {
+                moveTo(w * 0.56f, w * 0.62f); lineTo(w * 0.4f, w * 0.84f); lineTo(w * 0.52f, w * 0.83f)
+                lineTo(w * 0.45f, w); lineTo(w * 0.68f, w * 0.76f); lineTo(w * 0.55f, w * 0.77f); close()
+            }, Color(0xFFFFD60A))
+            code in 71..77 || code in 85..86 -> listOf(0.35f, 0.53f, 0.71f).forEach { drawCircle(Color.White, w * 0.04f, Offset(w * it, w * 0.86f)) }
+            code >= 51 -> listOf(0.38f, 0.55f, 0.72f).forEach {
+                drawLine(Color(0xFF5CC8FF), Offset(w * it, w * 0.8f), Offset(w * (it - 0.07f), w * 0.95f), w * 0.05f, StrokeCap.Round)
+            }
+        }
+    }
+}
+
+@Composable
+private fun L(s: String, size: Int = 14, alpha: Float = 1f) = Text(s, color = Color.White.copy(alpha = alpha), fontSize = size.sp)
+
+@Composable
+fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
+    var allDays by remember { mutableStateOf(false) }
+    val hours = b.hourly.take(24)
+    val grid = style == UiStyle.PASTEL
+    val radius = when (style) { UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL -> 0; UiStyle.SKYCAST, UiStyle.DARK_CARDS -> 12; else -> 32 }
+
+    @Composable
+    fun Pill(i: Int, h: HourlyPoint, modifier: Modifier) {
+        Column(
+            modifier.clip(RoundedCornerShape(radius.dp))
+                .background(if (i == 0) Color(0xFF3D8BFF).copy(alpha = 0.75f) else Color.White.copy(alpha = 0.1f))
+                .padding(vertical = 12.dp, horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            L(if (i == 0) "Now" else F.formatEpochTime(h.epochSeconds, p.use24Hour), 12)
+            WeatherIcon(h.weatherCode, h.isDay, 36.dp)
+            L(F.formatTemp(h.tempC, p.tempUnit), 17)
+            L("${h.precipProbPercent}%", 11, 0.7f)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        GlassContainer {
+            L("Hourly forecast", 16)
+            Spacer(Modifier.height(10.dp))
+            if (grid) hours.take(6).withIndex().toList().chunked(3).forEach { row ->
+                Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (i, h) -> Pill(i, h, Modifier.weight(1f)) }
+                }
+            } else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                hours.forEachIndexed { i, h -> Pill(i, h, Modifier.width(68.dp)) }
+            }
+        }
+        GlassContainer {
+            L(if (allDays) "All days (tap for 7)" else "Next 7 days (tap for more)", 16)
+            Column(Modifier.clickable { allDays = !allDays }) {
+                (if (allDays) b.daily else b.daily.take(7)).forEach { d ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(minOf(radius, 16).dp))
+                            .background(Color.White.copy(alpha = 0.07f)).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            L(d.dateIso.takeLast(5))
+                            L(F.getWmoCondition(d.weatherCode, p.language), 12, 0.7f)
+                        }
+                        WeatherIcon(d.weatherCode, true, 36.dp)
+                        Spacer(Modifier.width(16.dp))
+                        L("${F.formatTemp(d.maxTempC, p.tempUnit)} / ${F.formatTemp(d.minTempC, p.tempUnit)}")
+                    }
+                }
+            }
+        }
+    }
+}
