@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.skyglass.app.ui.screens.LiveRadarScreen
-import com.skyglass.app.ui.screens.SkyGlassDashboardScreen
+import com.skyglass.app.ui.screens.SkyGlassMainScreen
 import com.skyglass.app.ui.screens.WeatherShareHelper
 import com.skyglass.app.ui.viewmodel.SkyGlassViewModel
 import com.skyglass.app.work.WeatherSyncWorker
@@ -69,78 +69,73 @@ class MainActivity : ComponentActivity() {
                 }
 
                 CompositionLocalProvider(LocalHindi provides (state.preferences.language == AppLanguage.HINDI)) {
-                    if (showRadar && state.weather != null) {
-                        LiveRadarScreen(
-                            latitude = state.weather!!.latitude,
-                            longitude = state.weather!!.longitude,
-                            locationName = state.weather!!.locationName,
-                            isOffline = state.weather!!.isOfflineCache,
-                            onBack = { showRadar = false }
-                        )
-                    } else {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            // ✅ NEW GLASSMORPHIC DASHBOARD UI
-                            SkyGlassDashboardScreen(
-                                onSettingsClick = {
-                                    // Future step: settings sheet / screen open yahan se hoga
-                                }
-                            )
+                if (showRadar && state.weather != null) {
+                    LiveRadarScreen(
+                        latitude = state.weather!!.latitude,
+                        longitude = state.weather!!.longitude,
+                        locationName = state.weather!!.locationName,
+                        isOffline = state.weather!!.isOfflineCache,
+                        onBack = { showRadar = false }
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        SkyGlassMainScreen(viewModel = vm, initialRoute = initialShortcut)
 
-                            if (state.weather != null) {
-                                if (state.preferences.showQuickButtons) Column(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .navigationBarsPadding()
-                                        .padding(16.dp),
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        if (state.weather != null) {
+                            if (state.preferences.showQuickButtons) Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .navigationBarsPadding()
+                                    .padding(16.dp),
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                SmallFloatingActionButton(
+                                    onClick = {
+                                        state.weather?.let { w ->
+                                        val p = state.preferences
+                                        val hindi = p.language == AppLanguage.HINDI
+                                        val temp = SkyGlassFormatters.formatTemp(w.current.tempC, p.tempUnit)
+                                        val cond = SkyGlassFormatters.getWmoCondition(w.current.weatherCode, p.language)
+                                        val rain = w.daily.firstOrNull()?.precipProbMax ?: 0
+                                        voice.speak(
+                                            if (hindi) "${w.locationName} में अभी तापमान $temp है, $cond। आज बारिश की संभावना $rain प्रतिशत है।"
+                                            else "It is $temp in ${w.locationName}, $cond. Chance of rain today is $rain percent.",
+                                            hindi
+                                        )
+                                        }
+                                    },
+                                    containerColor = Color(0xFF1E293B),
+                                    contentColor = Color.White
                                 ) {
-                                    SmallFloatingActionButton(
-                                        onClick = {
-                                            state.weather?.let { w ->
-                                                val p = state.preferences
-                                                val hindi = p.language == AppLanguage.HINDI
-                                                val temp = SkyGlassFormatters.formatTemp(w.current.tempC, p.tempUnit)
-                                                val cond = SkyGlassFormatters.getWmoCondition(w.current.weatherCode, p.language)
-                                                val rain = w.daily.firstOrNull()?.precipProbMax ?: 0
-                                                voice.speak(
-                                                    if (hindi) "${w.locationName} में अभी तापमान $temp है, $cond। आज बारिश की संभावना $rain प्रतिशत है।"
-                                                    else "It is $temp in ${w.locationName}, $cond. Chance of rain today is $rain percent.",
-                                                    hindi
-                                                )
-                                            }
-                                        },
-                                        containerColor = Color(0xFF1E293B),
-                                        contentColor = Color.White
-                                    ) {
-                                        Icon(Icons.Rounded.VolumeUp, contentDescription = "Voice briefing")
-                                    }
+                                    Icon(Icons.Rounded.VolumeUp, contentDescription = "Voice briefing")
+                                }
 
-                                    SmallFloatingActionButton(
-                                        onClick = {
-                                            WeatherShareHelper.shareWeatherCard(
-                                                context = context,
-                                                bundle = state.weather!!,
-                                                prefs = state.preferences
-                                            )
-                                        },
-                                        containerColor = Color(0xFF1E293B),
-                                        contentColor = Color.White
-                                    ) {
-                                        Icon(Icons.Rounded.Share, contentDescription = "Share Weather Card")
-                                    }
+                                SmallFloatingActionButton(
+                                    onClick = {
+                                        WeatherShareHelper.shareWeatherCard(
+                                            context = context,
+                                            bundle = state.weather!!,
+                                            prefs = state.preferences
+                                        )
+                                    },
+                                    containerColor = Color(0xFF1E293B),
+                                    contentColor = Color.White
+                                ) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share Weather Card")
+                                }
 
-                                    FloatingActionButton(
-                                        onClick = { showRadar = true },
-                                        containerColor = Color(0xFF38BDF8),
-                                        contentColor = Color.Black
-                                    ) {
-                                        Icon(Icons.Rounded.Radar, contentDescription = "Open Live Radar")
-                                    }
+                                FloatingActionButton(
+                                    onClick = { showRadar = true },
+                                    containerColor = Color(0xFF38BDF8),
+                                    contentColor = Color.Black
+                                ) {
+                                    Icon(Icons.Rounded.Radar, contentDescription = "Open Live Radar")
                                 }
                             }
                         }
                     }
+                }
                 }
             }
         }
