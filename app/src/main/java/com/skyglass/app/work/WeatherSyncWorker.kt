@@ -134,8 +134,8 @@ class WeatherSyncWorker(
     companion object {
         private const val WORK_NAME = "sky_glass_periodic_sync"
 
-        fun schedule(context: Context, dataSaver: Boolean) {
-            val intervalHours = if (dataSaver) 6L else 2L
+        fun schedule(context: Context, dataSaver: Boolean, hours: Int = 2) {
+            val intervalHours = if (dataSaver) maxOf(6L, hours.toLong()) else hours.toLong()
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
