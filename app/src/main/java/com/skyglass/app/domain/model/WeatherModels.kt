@@ -37,13 +37,20 @@ enum class UiStyle(val label: String) {
     CLASSIC("Classic"), NIGHT_SKY("Night Sky"), SKYCAST("Skycast"), FOREST("Forest Glass"),
     AMOLED_MINIMAL("Minimal Black"), ORANGE("Orange"), TORONTO("Indigo Pills"), COZY_HOUSE("Cozy House"),
     PASTEL("Pastel"), BOLD_GRID("Bold Grid"), THUNDER_3D("Thunder"), SUNSET("Sunset"),
-    DARK_CARDS("Dark Cards"), ROYAL_BLUE("Royal Blue")
+    DARK_CARDS("Dark Cards"), ROYAL_BLUE("Royal Blue"), ATMOSPHERIC("Atmospheric Glass"), BENTO("Midnight Bento"),
+    FROSTED("Liquid Frosted"), EDITORIAL("Editorial HUD"), AURORA("Aurora Depth")
 }
 
 @Serializable
 data class UserPreferences(
     val uiStyle: UiStyle = UiStyle.CLASSIC,
     val onboardingDone: Boolean = false,
+    val followSystemTime: Boolean = false,
+    val showQuickButtons: Boolean = true,
+    val syncHours: Int = 2,
+    val quakeEnabled: Boolean = false,
+    val quakeMinMag: Double = 4.0,
+    val quakeRadiusKm: Int = 500,
     val tempUnit: TempUnit = TempUnit.CELSIUS,
     val windUnit: WindUnit = WindUnit.KMH,
     val pressureUnit: PressureUnit = PressureUnit.HPA,
