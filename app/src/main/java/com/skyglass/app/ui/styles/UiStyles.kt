@@ -45,6 +45,11 @@ val UiStyle.spec: StyleSpec get() = when (this) {
     UiStyle.THUNDER_3D -> StyleSpec(listOf(c(0xFF2B3A7A), c(0xFF0A0E2A)), c(0x221E90FF), c(0x554C8DFF), 24, Scene.STARS, heroSize = 120, thin = false)
     UiStyle.SUNSET -> StyleSpec(listOf(c(0xFF0A2A5E), c(0xFF8A4A8C), c(0xFFD9606A)), glass, line, 22, Scene.HOUSE, leftHero = true, heroSize = 112)
     UiStyle.DARK_CARDS -> StyleSpec(listOf(c(0xFF121214), c(0xFF121214)), c(0xFF222226), Color.Transparent, 18, leftHero = true, heroSize = 72)
+    UiStyle.ATMOSPHERIC -> StyleSpec(listOf(c(0xFF4C6E8F), c(0xFF8FA7BC), c(0xFF53687D)), c(0x26FFFFFF), c(0x30FFFFFF), 32, Scene.HILLS)
+    UiStyle.BENTO -> StyleSpec(listOf(c(0xFF05070F), c(0xFF0E1426)), c(0xFF161D33), c(0x333D8BFF), 14, Scene.STARS, leftHero = true)
+    UiStyle.FROSTED -> StyleSpec(listOf(c(0xFF6D8294), c(0xFF46586A)), c(0x30FFFFFF), c(0x66FFFFFF), 40)
+    UiStyle.EDITORIAL -> StyleSpec(listOf(c(0xFF1B1A17), c(0xFF1B1A17)), Color.Transparent, c(0xAAE8C468), 2, leftHero = true, heroSize = 128, thin = false)
+    UiStyle.AURORA -> StyleSpec(listOf(c(0xFF07122B), c(0xFF0F5E5A), c(0xFF3B2A6B)), c(0x22FFFFFF), c(0x5570FFD0), 26, Scene.STARS)
     UiStyle.ROYAL_BLUE -> StyleSpec(listOf(c(0xFF182E91), c(0xFF182E91)), c(0x1AFFFFFF), line, 22)
 }
 

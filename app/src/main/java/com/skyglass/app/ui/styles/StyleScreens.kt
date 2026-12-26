@@ -54,7 +54,8 @@ fun StyleSwitch(p: UserPreferences, update: Update) = GlassContainer {
 fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier) {
     Row(modifier.navigationBarsPadding().padding(12.dp).clip(RoundedCornerShape(32.dp))
         .background(Color(0xE6151827)).padding(6.dp)) {
-        listOf("🏠" to "Home", "🎨" to "UI", "☀️" to "UV", "🏙" to "Cities", "🕒" to "Clock", "💬" to "Feedback").forEachIndexed { i, (icon, name) ->
+        listOf("🏠" to "Home", "☀️" to "UV", "🏙" to "Cities", "🕒" to "Clock", "💬" to "Feedback").forEachIndexed { index, (icon, name) ->
+            val i = if (index == 0) 0 else index + 1
             Column(Modifier.clip(RoundedCornerShape(24.dp)).background(if (i == tab) Color(0x553D8BFF) else Color.Transparent)
                 .clickable { onTab(i) }.padding(horizontal = 7.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 W(icon, 18); W(name, 10)
@@ -161,15 +162,21 @@ fun ClockScreen(p: UserPreferences) {
 @Composable
 fun FeedbackScreen(city: String) = GlassContainer {
     val context = LocalContext.current
-    var picked by remember { mutableStateOf("") }
-    W("How is the weather right now?", 20)
-    listOf("☀️ Sunny", "⛅ Partly cloudy", "☁️ Cloudy", "🌧 Rainy", "⛈ Thunderstorm", "❄️ Snowfall", "🌫 Foggy").forEach {
-        FilterChip(picked == it, { picked = it }, label = { W(it) })
+    var text by remember { mutableStateOf("") }
+    W("Feedback", 22)
+    OutlinedTextField(text, { text = it.take(1500) }, label = { Text("Describe the bug or idea") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+    listOf("Report a bug" to "bug", "Request a feature" to "enhancement").forEach { (title, label) ->
+        Button(enabled = text.isNotBlank(), onClick = {
+            val info = "App ${com.skyglass.app.BuildConfig.VERSION_NAME} (${com.skyglass.app.BuildConfig.VERSION_CODE}), " +
+                "Android ${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+            val url = Uri.parse("https://github.com/0556sagar/sky-glass/issues/new").buildUpon()
+                .appendQueryParameter("title", "[$label] " + text.lineSequence().first().take(60))
+                .appendQueryParameter("labels", label)
+                .appendQueryParameter("body", "$text\n\n---\n$info").build()
+            context.open(Intent(Intent.ACTION_VIEW, url))
+        }) { Text(title) }
     }
-    Button(enabled = picked.isNotEmpty(), onClick = {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Weather in $city: $picked")
-        context.open(Intent.createChooser(send, "Share feedback"))
-    }) { Text("Share") }
+    W("Opens GitHub in your browser. Issues are public.", 12)
 }
 
 @Composable

@@ -57,8 +57,8 @@ private fun L(s: String, size: Int = 14, alpha: Float = 1f) = Text(s, color = Co
 @Composable
 fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
     var allDays by remember { mutableStateOf(false) }
-    val hours = b.hourly.take(24)
-    val grid = style == UiStyle.PASTEL
+    val hours = b.hourly.take(72)
+    val grid = false
     val radius = when (style) { UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL -> 0; UiStyle.SKYCAST, UiStyle.DARK_CARDS -> 12; else -> 32 }
 
     @Composable
@@ -73,19 +73,20 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
             WeatherIcon(h.weatherCode, h.isDay, 36.dp)
             L(F.formatTemp(h.tempC, p.tempUnit), 17)
             L("${h.precipProbPercent}%", 11, 0.7f)
+            L(F.formatWind(h.windSpeedKmh, p.windUnit), 10, 0.7f)
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         GlassContainer {
-            L("Hourly forecast", 16)
+            L("72-hour forecast", 16)
             Spacer(Modifier.height(10.dp))
             if (grid) hours.take(6).withIndex().toList().chunked(3).forEach { row ->
                 Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (i, h) -> Pill(i, h, Modifier.weight(1f)) }
                 }
             } else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                hours.forEachIndexed { i, h -> Pill(i, h, Modifier.width(68.dp)) }
+                hours.forEachIndexed { i, h -> Pill(i, h, Modifier.width(76.dp)) }
             }
         }
         GlassContainer {
