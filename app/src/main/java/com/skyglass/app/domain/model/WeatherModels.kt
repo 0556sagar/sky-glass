@@ -38,7 +38,7 @@ enum class UiStyle(val label: String) {
     AMOLED_MINIMAL("Minimal Black"), ORANGE("Orange"), TORONTO("Indigo Pills"), COZY_HOUSE("Cozy House"),
     PASTEL("Pastel"), BOLD_GRID("Bold Grid"), THUNDER_3D("Thunder"), SUNSET("Sunset"),
     DARK_CARDS("Dark Cards"), ROYAL_BLUE("Royal Blue"), ATMOSPHERIC("Atmospheric Glass"), BENTO("Midnight Bento"),
-    FROSTED("Liquid Frosted"), EDITORIAL("Editorial HUD"), AURORA("Aurora Depth")
+    FROSTED("Liquid Frosted"), EDITORIAL("Editorial HUD"), AURORA("Aurora Depth"), DAY_SHEET("Day Sheet"), TILE_DECK("Tile Deck"), LIGHT_CARDS("Light Cards"), GRAPH_HOME("Graph Home"), CITY_CARDS("City Cards")
 }
 
 @Serializable
