@@ -282,6 +282,7 @@ fun SkyGlassMainScreen(
                     // 4. Hero Temperature & Expandable Live Pill
                     item {
                         if (uiStyle == UiStyle.CLASSIC) HeroTemperatureSection(bundle = bundle, prefs = prefs)
+                        else if (uiStyle.hasOwnLayout) LayoutTop(bundle, prefs, uiStyle, state.savedCities) { viewModel.selectManualCity(it) }
                         else StyledHero(bundle, prefs, uiStyle)
                     }
 
@@ -603,10 +604,8 @@ private fun DailyForecastCard(
                 Canvas(Modifier.weight(1.2f).height(6.dp).padding(horizontal = 4.dp)) {
                     val low = dailyList.minOf { it.minTempC }
                     val span = (dailyList.maxOf { it.maxTempC } - low).coerceAtLeast(1.0)
-                    val from = ((d.minTempC - low) / span).toFloat().coerceIn(0f, 0.92f)
-                    val width = ((d.maxTempC - d.minTempC) / span).toFloat().coerceIn(0.08f, 1f - from)
-                    val start = from * size.width
-                    val end = (from + width) * size.width
+                    val start = 0f
+                    val end = ((d.maxTempC - low) / span).toFloat().coerceIn(0.08f, 1f) * size.width
                     drawRoundRect(Color.White.copy(alpha = 0.15f), cornerRadius = CornerRadius(size.height))
                     drawRoundRect(
                         Brush.horizontalGradient(listOf(Color(0xFF38BDF8), Color(0xFFF97316))),
