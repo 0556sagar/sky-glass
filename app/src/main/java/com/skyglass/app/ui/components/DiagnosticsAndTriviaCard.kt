@@ -1,5 +1,7 @@
 package com.skyglass.app.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +60,36 @@ fun WeeklySummaryAndDiagnosticsCard(
         )
         StatusRow("Data Source", if (bundle.isOfflineCache) "Offline DataStore Cache" else "Open-Meteo Live API")
         StatusRow("Elevation", "${bundle.elevationMeters.roundToInt()} m ASL")
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val net = cm.getNetworkCapabilities(cm.activeNetwork)
+        StatusRow("Network", when {
+            net == null -> "Offline"
+            net.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            net.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
+            else -> "Connected"
+        })
+        val sensors = context.getSystemService(android.hardware.SensorManager::class.java)
+        fun has(type: Int) = if (sensors.getDefaultSensor(type) != null) "Available" else "Not available"
+        StatusRow("Magnetometer", has(android.hardware.Sensor.TYPE_MAGNETIC_FIELD))
+        StatusRow("Barometer", has(android.hardware.Sensor.TYPE_PRESSURE))
+        val cacheBytes = java.io.File(context.filesDir, "datastore").walk().filter { it.isFile }.sumOf { it.length() }
+        StatusRow("Local Cache", "${cacheBytes / 1024} KB")
+        var latency by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("Checking…") }
+        androidx.compose.runtime.LaunchedEffect(bundle.lastUpdatedEpochMillis) {
+            latency = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val start = System.currentTimeMillis()
+                    val c = java.net.URL("https://api.open-meteo.com/v1/forecast?latitude=0&longitude=0&current=temperature_2m").openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 5000
+                    c.readTimeout = 5000
+                    c.inputStream.use { it.readBytes() }
+                    "${System.currentTimeMillis() - start} ms"
+                }.getOrDefault("Unreachable")
+            }
+        }
+        StatusRow("API Latency", latency)
+        StatusRow("Last Sync", java.text.DateFormat.getDateTimeInstance().format(java.util.Date(bundle.lastUpdatedEpochMillis)))
     }
 }
 

@@ -218,6 +218,7 @@ fun WindCompassDialCard(
     val dirLabel = SkyGlassFormatters.getWindDirectionLabel(windDeg)
     val (beaufortNum, beaufortName) = SkyGlassFormatters.getBeaufortScale(windSpeedKmh)
 
+    val needle = com.skyglass.app.ui.styles.smoothAngle(windDeg)
     GlassContainer {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -265,7 +266,7 @@ fun WindCompassDialCard(
                         center = center,
                         style = Stroke(width = 2.dp.toPx())
                     )
-                    val rad = Math.toRadians(windDeg - 90.0)
+                    val rad = Math.toRadians(needle - 90.0)
                     val tip = Offset(
                         center.x + (radius * 0.75f) * kotlin.math.cos(rad).toFloat(),
                         center.y + (radius * 0.75f) * kotlin.math.sin(rad).toFloat()
