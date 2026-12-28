@@ -216,6 +216,7 @@ fun SkyGlassMainScreen(
                     item {
                         TopLocationHeader(
                             cityName = bundle.locationName,
+                            uiStyle = uiStyle,
                             lastUpdatedMillis = bundle.lastUpdatedEpochMillis,
                             isOffline = bundle.isOfflineCache,
                             isGps = prefs.useGps,
@@ -231,12 +232,17 @@ fun SkyGlassMainScreen(
                     if (tab != 0) {
                         item {
                             when (tab) {
-                                1 -> StylesScreen(prefs.uiStyle) { picked ->
-                                    selectedPack = SkyThemePack.DEFAULT
-                                    viewModel.updatePreferences { it.copy(uiStyle = picked) }
-                                    tab = 0
-                                    screenScope.launch { listState.animateScrollToItem(0) }
-                                }
+                                1 -> StylesScreen(
+                                    current = prefs.uiStyle,
+                                    onPick = { picked ->
+                                        selectedPack = SkyThemePack.DEFAULT
+                                        viewModel.updatePreferences { it.copy(uiStyle = picked) }
+                                    },
+                                    onDone = {
+                                        tab = 0
+                                        screenScope.launch { listState.animateScrollToItem(0) }
+                                    }
+                                )
                                 2 -> UvScreen(bundle, prefs)
                                 3 -> CitiesScreen(state.savedCities, bundle, { viewModel.selectManualCity(it); tab = 0 }) { showCityDialog = true }
                                 4 -> ClockScreen(prefs)
@@ -286,8 +292,7 @@ fun SkyGlassMainScreen(
                     // 4. Hero Temperature & Expandable Live Pill
                     item {
                         if (uiStyle == UiStyle.CLASSIC) HeroTemperatureSection(bundle = bundle, prefs = prefs)
-                        else if (uiStyle.hasOwnLayout) LayoutTop(bundle, prefs, uiStyle, state.savedCities) { viewModel.selectManualCity(it) }
-                        else StyledHero(bundle, prefs, uiStyle)
+                        else LayoutTop(bundle, prefs, uiStyle, state.savedCities) { viewModel.selectManualCity(it) }
                     }
 
                     if (uiStyle != UiStyle.CLASSIC) item { StyleForecast(bundle, prefs, uiStyle) }
@@ -471,6 +476,7 @@ private fun ErrorRetryScreen(message: String, onRetry: () -> Unit, onPickCity: (
 @Composable
 private fun TopLocationHeader(
     cityName: String,
+    uiStyle: UiStyle,
     lastUpdatedMillis: Long,
     isOffline: Boolean,
     isGps: Boolean,
@@ -481,20 +487,55 @@ private fun TopLocationHeader(
     onRefreshClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
+    val accent = when (uiStyle) {
+        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+        UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.ORANGE -> Color(0xFFFBBF24)
+        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+        UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+        UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+        else -> Color(0xFF7DD3FC)
+    }
+    val label = SkyGlassFormatters.formatUpdatedLabel(lastUpdatedMillis, use24Hour, lang)
+    val status = if (isOffline) "$label • Offline" else label
+    val compact = uiStyle in setOf(UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST)
+    val pill = uiStyle in setOf(UiStyle.TORONTO, UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC, UiStyle.MINT_FRESH)
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (uiStyle == UiStyle.EDITORIAL || uiStyle == UiStyle.PAPER_FORECAST) {
+            Text(if (uiStyle == UiStyle.EDITORIAL) "01 /" else "I.", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(10.dp))
+        }
         Column(Modifier.weight(1f).clickable(onClick = onLocationClick)) {
-            Text((if (isGps) "📍 " else "") + cityName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            val label = SkyGlassFormatters.formatUpdatedLabel(lastUpdatedMillis, use24Hour, lang)
-            Text(if (isOffline) "$label • Offline" else label, color = White70, fontSize = 12.sp)
+            Text((if (isGps) "⌖ " else "") + cityName, color = Color.White, fontSize = if (compact) 18.sp else 20.sp,
+                fontWeight = if (compact) FontWeight.Medium else FontWeight.Bold)
+            Text(status, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
         }
-        IconButton(onClick = onRefreshClick, enabled = !isRefreshing) {
-            Icon(Icons.Rounded.Refresh, "Refresh", tint = Color.White)
-        }
-        IconButton(onClick = onSettingsClick) {
-            Icon(Icons.Rounded.Settings, "Settings", tint = Color.White)
+        if (pill) {
+            Row(Modifier.clip(RoundedCornerShape(30.dp)).background(Color.White.copy(alpha = 0.12f))
+                .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(30.dp)).padding(horizontal = 4.dp)) {
+                IconButton(onClick = onRefreshClick, enabled = !isRefreshing) {
+                    Icon(Icons.Rounded.Refresh, "Refresh", tint = accent)
+                }
+                IconButton(onClick = onSettingsClick) {
+                    Icon(Icons.Rounded.Settings, "Settings", tint = accent)
+                }
+            }
+        } else if (uiStyle == UiStyle.BOLD_GRID || uiStyle == UiStyle.CYBER_GRID || uiStyle == UiStyle.TILE_DECK) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(onClick = onRefreshClick, enabled = !isRefreshing) { Icon(Icons.Rounded.Refresh, "Refresh", tint = accent) }
+                Box(Modifier.width(24.dp).height(2.dp).background(accent))
+            }
+            IconButton(onClick = onSettingsClick) { Icon(Icons.Rounded.Settings, "Settings", tint = accent) }
+        } else {
+            IconButton(onClick = onRefreshClick, enabled = !isRefreshing) {
+                Icon(Icons.Rounded.Refresh, "Refresh", tint = accent)
+            }
+            IconButton(onClick = onSettingsClick) {
+                Icon(Icons.Rounded.Settings, "Settings", tint = accent)
+            }
         }
     }
 }
