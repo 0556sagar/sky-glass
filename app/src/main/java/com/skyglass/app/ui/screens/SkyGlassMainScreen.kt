@@ -131,20 +131,6 @@ fun SkyGlassMainScreen(
     val uiStyle = state.preferences.uiStyle
     var tab by remember { mutableStateOf(0) }
     val style = uiStyle.spec
-    val density = androidx.compose.ui.platform.LocalDensity.current
-
-    // StylesScreen is LazyColumn item 1 (the header is item 0).
-    // Scroll within that item so the selected two-column preview row is visible.
-    LaunchedEffect(tab, uiStyle) {
-        if (tab == 1) {
-            val rowIndex = uiStyle.ordinal / 2
-            val targetOffset = with(density) { (56.dp + 210.dp * rowIndex).toPx().roundToInt() }
-            listState.animateScrollToItem(
-                index = 1,
-                scrollOffset = targetOffset
-            )
-        }
-    }
     val systemContext = androidx.compose.ui.platform.LocalContext.current
     val system24 = android.text.format.DateFormat.is24HourFormat(systemContext)
     LaunchedEffect(state.preferences.followSystemTime, system24) {
