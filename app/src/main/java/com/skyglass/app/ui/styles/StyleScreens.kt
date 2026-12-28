@@ -341,7 +341,7 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
                             W(style.label.uppercase(), 8)
                         }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
-                            DashboardStylePreview(style, previewBundle, previewPrefs)
+                            DashboardStylePreview(style, previewBundle, previewPrefs) { onPick(style) }
                         }
                         Row(
                             Modifier.fillMaxWidth(),
@@ -369,7 +369,7 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
  * navigation bar and forecast components remain the real production UI.
  */
 @Composable
-private fun DashboardStylePreview(style: UiStyle, bundle: WeatherBundle, prefs: UserPreferences) {
+private fun DashboardStylePreview(style: UiStyle, bundle: WeatherBundle, prefs: UserPreferences, onSelect: () -> Unit) {
     val baseDensity = LocalDensity.current
     BoxWithConstraints(
         Modifier.fillMaxSize()
@@ -407,6 +407,9 @@ private fun DashboardStylePreview(style: UiStyle, bundle: WeatherBundle, prefs: 
                     isPreview = true
                 )
             }
+            // The preview is a live rendering, not an interactive dashboard:
+            // any tap on it selects the card instead of triggering sample controls.
+            Box(Modifier.matchParentSize().clickable { onSelect() })
         }
     }
 }
