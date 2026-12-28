@@ -109,7 +109,7 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
         UiStyle.DESERT_DUSK -> listOf("◒", "♨", "⌖", "◷", "◇")
         UiStyle.CRYSTAL_GLASS -> listOf("◇", "✧", "⌖", "◷", "◈")
     }
-    val labels = listOf("Home", "UV", "Cities", "Clock", "More")
+    val labels = listOf("Home", "UI Style", "Cities", "Clock", "More")
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(shape)
@@ -125,7 +125,7 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         icons.forEachIndexed { index, glyph ->
-            val destination = if (index == 0) 0 else index + 1
+            val destination = listOf(0, 1, 3, 4, 5)[index]
             val selected = destination == tab
             val selectedShape = when (style) {
                 UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> RoundedCornerShape(0.dp)
@@ -140,7 +140,7 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
                     .padding(horizontal = 2.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                W(glyph, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 11 else 19)
+                W(if (index == 1) "UI" else glyph, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 11 else 19)
                 W(labels[index], 9)
                 if (selected && style in setOf(UiStyle.NEON_PULSE, UiStyle.CYBER_GRID, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST)) {
                     Box(Modifier.padding(top = 2.dp).width(14.dp).height(2.dp).background(accent))
