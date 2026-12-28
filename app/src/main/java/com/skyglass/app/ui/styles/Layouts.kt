@@ -365,7 +365,35 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("UV", uv, "", Modifier.weight(1f), Color(0x33FFFFFF), 28)
             }
         }
-        UiStyle.ORBITAL -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        UiStyle.ORBITAL -> OrbitalLayout(b, p)
+        UiStyle.RADAR_SWEEP -> RadarSweepLayout(b, p)
+        UiStyle.HORIZON_FLOW -> HorizonFlowLayout(b, p)
+        UiStyle.MOSAIC_X -> MosaicXLayout(b, p)
+        UiStyle.TERMINAL -> TerminalLayout(b, p)
+        UiStyle.AERO_BOARD -> AeroBoardLayout(b, p)
+        UiStyle.NORDIC_AIR -> NordicAirLayout(b, p)
+        UiStyle.SUNROOM -> SunroomLayout(b, p)
+        UiStyle.TIDAL_WAVE -> TidalWaveLayout(b, p)
+        else -> Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            WeatherIcon(w.weatherCode, w.isDay, 120.dp); HeroNumber(b, p)
+        }
+    }
+}
+
+@Composable
+private fun OrbitalLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.fillMaxWidth().height(228.dp).clip(RoundedCornerShape(28.dp))
                 .background(Brush.radialGradient(listOf(Color(0xFF244D7A), Color(0xFF102743), Color(0xFF071326)))),
                 contentAlignment = Alignment.Center) {
@@ -390,7 +418,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("WIND", wind, "LIVE", Modifier.weight(1f), Color(0x442D5B9A), 20)
             }
         }
-        UiStyle.RADAR_SWEEP -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+}
+
+@Composable
+private fun RadarSweepLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     S("RADAR / ACTIVE", 10, Color(0xFF65F0B9), true)
@@ -418,7 +461,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("PRESSURE", F.formatPressure(w.pressureHpa, p.pressureUnit), "HPA", Modifier.weight(1f), Color(0x4434D399), 8)
             }
         }
-        UiStyle.HORIZON_FLOW -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+}
+
+@Composable
+private fun HorizonFlowLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF35577C), Color(0xFF263E62), Color(0xFF5C465D))))
                 .padding(18.dp)) {
@@ -448,7 +506,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("UV", uv, "INDEX", Modifier.weight(1f), Color(0x3349B8E8), 22)
             }
         }
-        UiStyle.MOSAIC_X -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+}
+
+@Composable
+private fun MosaicXLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(horizontalArrangement = gap) {
                 Column(Modifier.weight(1.25f).height(158.dp).clip(RoundedCornerShape(20.dp))
                     .background(Brush.linearGradient(listOf(Color(0xFF5B3A9A), Color(0xFF263B73)))).padding(14.dp),
@@ -471,7 +544,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("UV", uv, "INDEX", Modifier.weight(1f), Color(0x554C3280), 16)
             }
         }
-        UiStyle.TERMINAL -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+}
+
+@Composable
+private fun TerminalLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
             .background(Color(0xFF04130E)).border(1.dp, Color(0xFF26785C), RoundedCornerShape(8.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -491,7 +579,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
             }
             S("SYS.PRESSURE = ${F.formatPressure(w.pressureHpa, p.pressureUnit)}", 10, Color(0xFF9CCDB5))
         }
-        UiStyle.AERO_BOARD -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+}
+
+@Composable
+private fun AeroBoardLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
             .background(Color(0xFF14283F)).border(1.dp, Color(0xFF4D789A), RoundedCornerShape(10.dp)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -520,7 +623,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 }
             }
         }
-        UiStyle.NORDIC_AIR -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp))
+}
+
+@Composable
+private fun NordicAirLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF1D5569), Color(0xFF0B2F43))))
             .border(1.dp, Color(0x558CD9E8), RoundedCornerShape(34.dp)).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -539,7 +657,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("UV", uv, "", Modifier.weight(1f), Color(0x554C829A), 28)
             }
         }
-        UiStyle.SUNROOM -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+}
+
+@Composable
+private fun SunroomLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     S("SUNROOM / TODAY", 10, Color(0xFFFFD6A5), true)
@@ -563,7 +696,22 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
             }
             MetricTile("UV / SUN EXPOSURE", uv, "INDEX", Modifier.fillMaxWidth(), Color(0x553E2535), 18)
         }
-        UiStyle.TIDAL_WAVE -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+}
+
+@Composable
+private fun TidalWaveLayout(b: WeatherBundle, p: UserPreferences) {
+    val w = b.current
+    val d = b.daily.firstOrNull()
+    val high = d?.let { F.formatTemp(it.maxTempC, p.tempUnit) } ?: "--"
+    val low = d?.let { F.formatTemp(it.minTempC, p.tempUnit) } ?: "--"
+    val wind = F.formatWind(w.windSpeedKmh, p.windUnit)
+    val humidity = "${w.humidityPercent}%"
+    val uv = w.uvIndex.roundToInt().toString()
+    val gap = Arrangement.spacedBy(8.dp)
+    val temp = F.formatTemp(w.tempC, p.tempUnit, true)
+    val condition = F.getWmoCondition(w.weatherCode, p.language)
+
+Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     S("TIDAL / LIVE CONDITIONS", 10, Color(0xFF9BE7F2), true)
@@ -592,10 +740,6 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("PRESSURE", F.formatPressure(w.pressureHpa, p.pressureUnit), "SEA LEVEL", Modifier.weight(1f), Color(0x4438BDF8), 22)
             }
         }
-        else -> Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            WeatherIcon(w.weatherCode, w.isDay, 120.dp); HeroNumber(b, p)
-        }
-    }
 }
 
 @Composable
