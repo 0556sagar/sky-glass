@@ -3,6 +3,7 @@ package com.skyglass.app.ui.screens
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.graphics.graphicsLayer
 import com.skyglass.app.ui.components.WeatherAnimationCanvas
 
