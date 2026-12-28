@@ -272,10 +272,31 @@ fun Onboarding(onDone: () -> Unit) {
     }
 }
 
-/** The picker remains open while a style is applied so the active choice stays visible. */
+/** The picker keeps the currently selected style in view, including after reopening it. */
 @Composable
-fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit) =
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit) {
+    val scrollState = rememberScrollState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    // Each row contains two 198dp previews plus the 12dp row spacing.
+    // Jump to the selected style's row whenever the picker opens or selection changes.
+    LaunchedEffect(current) {
+        val rowIndex = current.ordinal / 2
+        if (rowIndex > 0) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                kotlinx.coroutines.delay(40)
+                val target = with(density) { (56.dp + (210.dp * rowIndex)).roundToPx() }
+                scrollState.animateScrollTo(target.coerceAtMost(scrollState.maxValue))
+            }
+        } else {
+            scrollState.animateScrollTo(0)
+        }
+    }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Box(Modifier.padding(horizontal = 16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 W("Choose your UI", 24)
@@ -366,4 +387,4 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
             Text("Done — return to dashboard")
         }
     }
-
+}
