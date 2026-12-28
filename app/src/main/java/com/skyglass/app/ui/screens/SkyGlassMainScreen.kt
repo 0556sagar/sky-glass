@@ -3,7 +3,6 @@ package com.skyglass.app.ui.screens
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.graphics.graphicsLayer
 import com.skyglass.app.ui.components.WeatherAnimationCanvas
 
@@ -134,15 +133,16 @@ fun SkyGlassMainScreen(
     val style = uiStyle.spec
     val density = androidx.compose.ui.platform.LocalDensity.current
 
-    // The style picker is a single item inside the dashboard LazyColumn.
-    // Scroll the parent list to the selected preview whenever it opens or changes.
+    // StylesScreen is LazyColumn item 1 (the header is item 0).
+    // Scroll within that item so the selected two-column preview row is visible.
     LaunchedEffect(tab, uiStyle) {
         if (tab == 1) {
-            listState.scrollToItem(0)
-            kotlinx.coroutines.delay(50)
             val rowIndex = uiStyle.ordinal / 2
-            val targetOffset = with(density) { (128.dp + 210.dp * rowIndex).toPx() }
-            listState.scrollBy(targetOffset)
+            val targetOffset = with(density) { (56.dp + 210.dp * rowIndex).toPx().roundToInt() }
+            listState.animateScrollToItem(
+                index = 1,
+                scrollOffset = targetOffset
+            )
         }
     }
     val systemContext = androidx.compose.ui.platform.LocalContext.current
