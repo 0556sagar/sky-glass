@@ -236,14 +236,13 @@ fun SkyGlassMainScreen(
                                     current = prefs.uiStyle,
                                     onPick = { picked ->
                                         selectedPack = SkyThemePack.DEFAULT
-                                        viewModel.updatePreferences { it.copy(uiStyle = picked) }
+                                        viewModel.setUiStyle(picked)
                                     },
                                     onDone = {
                                         tab = 0
                                         screenScope.launch { listState.animateScrollToItem(0) }
                                     }
                                 )
-                                2 -> UvScreen(bundle, prefs)
                                 3 -> CitiesScreen(state.savedCities, bundle, { viewModel.selectManualCity(it); tab = 0 }) { showCityDialog = true }
                                 4 -> ClockScreen(prefs)
                                 else -> FeedbackScreen(bundle.locationName)
@@ -800,7 +799,6 @@ private fun SettingsDialog(
         title = { Text(tr("Settings")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                ChoiceRow("UI style", UiStyle.values().toList(), prefs.uiStyle, { it.label }) { v -> onUpdate { it.copy(uiStyle = v) } }
                 SettingToggle("Fahrenheit", prefs.tempUnit == TempUnit.FAHRENHEIT) { on ->
                     onUpdate { it.copy(tempUnit = if (on) TempUnit.FAHRENHEIT else TempUnit.CELSIUS) }
                 }
