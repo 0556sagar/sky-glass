@@ -7,6 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -275,6 +277,15 @@ fun Onboarding(onDone: () -> Unit) {
 /** The picker keeps the currently selected style in view, including after reopening it. */
 @Composable
 fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit) {
+    val selectedStyleRequester = remember { BringIntoViewRequester() }
+
+    // Ask the parent LazyColumn to reveal the real selected card bounds.
+    // This avoids guessed row heights and works after changing or reopening styles.
+    LaunchedEffect(current) {
+        androidx.compose.runtime.withFrameNanos { }
+        selectedStyleRequester.bringIntoView()
+    }
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -299,7 +310,8 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
                         else -> Color(0xFF7DD3FC)
                     }
                     Column(
-                        Modifier.weight(1f).height(198.dp).clip(RoundedCornerShape(22.dp))
+                        (if (style == current) Modifier.bringIntoViewRequester(selectedStyleRequester) else Modifier)
+                            .weight(1f).height(198.dp).clip(RoundedCornerShape(22.dp))
                             .background(Brush.verticalGradient(spec.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
                             .border(if (style == current) 3.dp else 1.dp,
                                 if (style == current) accent else spec.border.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
