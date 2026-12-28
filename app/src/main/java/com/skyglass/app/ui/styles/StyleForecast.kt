@@ -21,10 +21,27 @@ import com.skyglass.app.utils.SkyGlassFormatters as F
 /** Own vector weather icon, driven by the WMO code. */
 @Composable
 fun WeatherIcon(code: Int, isDay: Boolean, size: Dp) {
+    val style = LocalUiStyle.current
     Canvas(Modifier.size(size)) {
         val w = this.size.width
+        val accent = when (style) {
+            UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+            UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET, UiStyle.ORANGE -> Color(0xFFFFB44A)
+            UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+            UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+            UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> Color(0xFFE8C468)
+            UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+            else -> Color(0xFF7DD3FC)
+        }
+        when (style) {
+            UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> drawCircle(accent.copy(alpha = 0.22f), w * 0.46f, Offset(w * 0.5f, w * 0.5f), style = Stroke(w * 0.035f))
+            UiStyle.CRYSTAL_GLASS, UiStyle.FROSTED, UiStyle.ATMOSPHERIC -> drawCircle(Color.White.copy(alpha = 0.22f), w * 0.47f, Offset(w * 0.5f, w * 0.5f), style = Stroke(w * 0.025f))
+            UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> drawCircle(accent.copy(alpha = 0.14f), w * 0.46f, Offset(w * 0.5f, w * 0.5f))
+            UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> drawCircle(accent.copy(alpha = 0.16f), w * 0.45f, Offset(w * 0.5f, w * 0.5f), style = Stroke(w * 0.018f))
+            else -> Unit
+        }
         if (code <= 2) {
-            if (isDay) drawCircle(Brush.linearGradient(listOf(Color(0xFFFFE259), Color(0xFFFF8F1F))), w * 0.28f, Offset(w * 0.55f, w * 0.4f))
+            if (isDay) drawCircle(Brush.linearGradient(listOf(accent, Color(0xFFFF8F1F))), w * 0.28f, Offset(w * 0.55f, w * 0.4f))
             else {
                 val moon = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(w * 0.52f, w * 0.4f), w * 0.3f)) }
                 val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(w * 0.68f, w * 0.3f), w * 0.26f)) }
@@ -32,7 +49,7 @@ fun WeatherIcon(code: Int, isDay: Boolean, size: Dp) {
             }
         }
         if (code > 0) {
-            val cloud = if (code >= 95) Color(0xFFB9C0D4) else Color(0xFFF1F5FF)
+            val cloud = if (style == UiStyle.MONOCHROME || style == UiStyle.AMOLED_MINIMAL) Color(0xFFD4D4D4) else if (style == UiStyle.PAPER_FORECAST || style == UiStyle.EDITORIAL) Color(0xFFE7DCC8) else if (code >= 95) Color(0xFFB9C0D4) else Color(0xFFF1F5FF)
             drawCircle(cloud, w * 0.17f, Offset(w * 0.33f, w * 0.57f))
             drawCircle(cloud, w * 0.23f, Offset(w * 0.53f, w * 0.49f))
             drawCircle(cloud, w * 0.15f, Offset(w * 0.73f, w * 0.59f))
@@ -58,14 +75,23 @@ private fun L(s: String, size: Int = 14, alpha: Float = 1f) = Text(s, color = Co
 fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
     var allDays by remember { mutableStateOf(false) }
     val hours = b.hourly.take(72)
-    val grid = false
-    val radius = when (style) { UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL -> 0; UiStyle.SKYCAST, UiStyle.DARK_CARDS -> 12; else -> 32 }
+    val grid = style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID, UiStyle.PAPER_FORECAST)
+    val radius = when (style) { UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST -> 0; UiStyle.SKYCAST, UiStyle.DARK_CARDS, UiStyle.CYBER_GRID -> 10; UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS -> 36; else -> 22 }
+    val accent = when (style) {
+        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+        UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
+        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+        UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+        UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+        else -> Color(0xFF7DD3FC)
+    }
 
     @Composable
     fun Pill(i: Int, h: HourlyPoint, modifier: Modifier) {
         Column(
             modifier.clip(RoundedCornerShape(radius.dp))
-                .background(if (i == 0) Color(0xFF3D8BFF).copy(alpha = 0.75f) else Color.White.copy(alpha = 0.1f))
+                .background(if (i == 0) accent.copy(alpha = 0.34f) else if (style == UiStyle.PAPER_FORECAST || style == UiStyle.EDITORIAL) Color(0xFF3B332D) else Color.White.copy(alpha = 0.1f))
                 .padding(vertical = 12.dp, horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -81,11 +107,11 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
         GlassContainer {
             L("72-hour forecast", 16)
             Spacer(Modifier.height(10.dp))
-            if (grid) hours.take(6).withIndex().toList().chunked(3).forEach { row ->
+            if (grid) hours.take(12).withIndex().toList().chunked(if (style == UiStyle.BOLD_GRID) 4 else 3).forEach { row ->
                 Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (i, h) -> Pill(i, h, Modifier.weight(1f)) }
                 }
-            } else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            } else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (style == UiStyle.FROSTED || style == UiStyle.CRYSTAL_GLASS) 14.dp else 8.dp)) {
                 hours.forEachIndexed { i, h -> Pill(i, h, Modifier.width(76.dp)) }
             }
         }
