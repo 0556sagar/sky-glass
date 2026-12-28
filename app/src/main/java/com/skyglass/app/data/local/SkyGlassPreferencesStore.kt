@@ -64,6 +64,16 @@ class SkyGlassPreferencesStore(context: Context) {
         }
     }
 
+    /** Persist the dashboard design independently from unrelated settings changes. */
+    suspend fun setUiStyle(style: UiStyle) {
+        dataStore.edit {
+            val current = decode<UserPreferences>(it[prefsKey]) ?: UserPreferences()
+            val updated = current.copy(uiStyle = style)
+            it[prefsKey] = json.encodeToString(updated)
+            it[uiStyleKey] = style.name
+        }
+    }
+
     suspend fun addSavedCity(city: SavedCity) {
         dataStore.edit {
             val list = decode<List<SavedCity>>(it[citiesKey]) ?: emptyList()
