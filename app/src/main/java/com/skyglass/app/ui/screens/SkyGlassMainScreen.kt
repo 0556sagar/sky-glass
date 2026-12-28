@@ -151,8 +151,15 @@ fun SkyGlassMainScreen(
         SceneLayer(style.scene, state.weather?.current?.isDay ?: true)
         if (uiStyle == UiStyle.CLASSIC) state.weather?.let { DriftingClouds(it.current.cloudCoverPercent) }
         val cityFade = remember { androidx.compose.animation.core.Animatable(1f) }
-        LaunchedEffect(state.weather?.locationName) {
-            if (uiStyle == UiStyle.CLASSIC) { cityFade.snapTo(0f); cityFade.animateTo(1f, androidx.compose.animation.core.tween(700)) }
+        LaunchedEffect(state.weather?.locationName, uiStyle) {
+            if (uiStyle == UiStyle.CLASSIC) {
+                cityFade.snapTo(0f)
+                cityFade.animateTo(1f, androidx.compose.animation.core.tween(700))
+            } else {
+                // Non-classic dashboards must never inherit a partially completed
+                // classic city-transition animation after process recreation.
+                cityFade.snapTo(1f)
+            }
         }
         if (selectedPack == SkyThemePack.DEFAULT && uiStyle == UiStyle.CLASSIC) {
             state.weather?.let { w ->
@@ -203,8 +210,10 @@ fun SkyGlassMainScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().then(swipe).graphicsLayer {
-                        alpha = cityFade.value
-                        translationX = (1f - cityFade.value) * 120f
+                        // The legacy city transition is only used by Classic UI.
+                        // Other styles stay fully visible even while preferences hydrate.
+                        alpha = if (uiStyle == UiStyle.CLASSIC) cityFade.value else 1f
+                        translationX = if (uiStyle == UiStyle.CLASSIC) (1f - cityFade.value) * 120f else 0f
                     },
                     contentPadding = PaddingValues(
                         top = 8.dp,
