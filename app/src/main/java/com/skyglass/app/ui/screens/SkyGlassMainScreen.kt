@@ -233,6 +233,8 @@ fun SkyGlassMainScreen(
                                 1 -> StylesScreen(prefs.uiStyle) { picked ->
                                     selectedPack = SkyThemePack.DEFAULT
                                     viewModel.updatePreferences { it.copy(uiStyle = picked) }
+                                    tab = 0
+                                    listState.animateScrollToItem(0)
                                 }
                                 2 -> UvScreen(bundle, prefs)
                                 3 -> CitiesScreen(state.savedCities, bundle, { viewModel.selectManualCity(it); tab = 0 }) { showCityDialog = true }
@@ -374,7 +376,7 @@ fun SkyGlassMainScreen(
             }
         }
         if (state.weather != null) {
-            StyleBottomBar(tab, { tab = it; }, Modifier.align(Alignment.BottomCenter))
+            StyleBottomBar(tab, { tab = it; }, Modifier.align(Alignment.BottomCenter), uiStyle)
             if (uiStyle != UiStyle.CLASSIC && !state.preferences.onboardingDone) Onboarding { viewModel.updatePreferences { it.copy(onboardingDone = true) } }
         }
     }
@@ -407,16 +409,22 @@ fun SkyGlassMainScreen(
 
 @Composable
 fun GlassContainer(content: @Composable ColumnScope.() -> Unit) {
-    val spec = LocalUiStyle.current.spec
+    val activeStyle = LocalUiStyle.current
+    val spec = activeStyle.spec
     val shape = RoundedCornerShape(spec.radius.dp)
+    val cardModifier = when (activeStyle) {
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Modifier.border(1.dp, spec.border, shape)
+        UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> Modifier.border(2.dp, spec.border, shape)
+        else -> Modifier.border(1.dp, spec.border, shape)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(shape)
             .background(spec.card)
-            .border(1.dp, spec.border, shape)
-            .padding(16.dp),
+            .then(cardModifier)
+            .padding(if (activeStyle == UiStyle.BOLD_GRID) 12.dp else 16.dp),
         content = content
     )
 }
