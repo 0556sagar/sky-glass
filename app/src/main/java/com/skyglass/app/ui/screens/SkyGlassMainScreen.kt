@@ -131,6 +131,19 @@ fun SkyGlassMainScreen(
     val uiStyle = state.preferences.uiStyle
     var tab by remember { mutableStateOf(0) }
     val style = uiStyle.spec
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    // The style picker is a single item inside the dashboard LazyColumn.
+    // Scroll the parent list to the selected preview whenever it opens or changes.
+    LaunchedEffect(tab, uiStyle) {
+        if (tab == 1) {
+            listState.scrollToItem(0)
+            kotlinx.coroutines.delay(50)
+            val rowIndex = uiStyle.ordinal / 2
+            val targetOffset = with(density) { (128.dp + 210.dp * rowIndex).toPx() }
+            listState.scrollBy(targetOffset)
+        }
+    }
     val systemContext = androidx.compose.ui.platform.LocalContext.current
     val system24 = android.text.format.DateFormat.is24HourFormat(systemContext)
     LaunchedEffect(state.preferences.followSystemTime, system24) {
