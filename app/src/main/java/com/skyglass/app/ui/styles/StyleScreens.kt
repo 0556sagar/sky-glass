@@ -28,6 +28,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 typealias Update = ((UserPreferences) -> UserPreferences) -> Unit
 
@@ -283,11 +284,9 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
     LaunchedEffect(current) {
         val rowIndex = current.ordinal / 2
         if (rowIndex > 0) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
-                kotlinx.coroutines.delay(40)
-                val target = with(density) { (56.dp + (210.dp * rowIndex)).roundToPx() }
-                scrollState.animateScrollTo(target.coerceAtMost(scrollState.maxValue))
-            }
+            snapshotFlow { scrollState.maxValue }.first { it > 0 }
+            val target = with(density) { (56.dp + (210.dp * rowIndex)).roundToPx() }
+            scrollState.animateScrollTo(target.coerceAtMost(scrollState.maxValue))
         } else {
             scrollState.animateScrollTo(0)
         }
