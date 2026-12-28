@@ -76,8 +76,26 @@ private fun L(s: String, size: Int = 14, alpha: Float = 1f) = Text(s, color = Co
 fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
     var allDays by remember { mutableStateOf(false) }
     val hours = b.hourly.take(72)
-    val grid = style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID, UiStyle.PAPER_FORECAST)
-    val radius = when (style) { UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST -> 0; UiStyle.SKYCAST, UiStyle.DARK_CARDS, UiStyle.CYBER_GRID -> 10; UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS -> 36; else -> 22 }
+    val grid = style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID,
+        UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL, UiStyle.MONOCHROME, UiStyle.NEON_PULSE, UiStyle.DARK_CARDS)
+    val gridColumns = when (style) {
+        UiStyle.BOLD_GRID -> 4
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST, UiStyle.MONOCHROME -> 2
+        else -> 3
+    }
+    val pillWidth = when (style) {
+        UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> 62.dp
+        UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> 88.dp
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> 82.dp
+        else -> 76.dp
+    }
+    val radius = when (style) {
+        UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> 0
+        UiStyle.SKYCAST, UiStyle.DARK_CARDS, UiStyle.CYBER_GRID, UiStyle.NEON_PULSE -> 8
+        UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> 36
+        UiStyle.TORONTO, UiStyle.MINT_FRESH -> 30
+        else -> 22
+    }
     val accent = when (style) {
         UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
         UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
@@ -92,7 +110,16 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
     fun Pill(i: Int, h: HourlyPoint, modifier: Modifier) {
         Column(
             modifier.clip(RoundedCornerShape(radius.dp))
-                .background(if (i == 0) accent.copy(alpha = 0.34f) else if (style == UiStyle.PAPER_FORECAST || style == UiStyle.EDITORIAL) Color(0xFF3B332D) else Color.White.copy(alpha = 0.1f))
+                .background(if (i == 0) accent.copy(alpha = 0.34f) else when (style) {
+                    UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> Color(0xFF101010)
+                    UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> Color(0xFF3B332D)
+                    UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0x3322D3EE)
+                    UiStyle.BENTO -> Color(0xFF1B2C4B)
+                    UiStyle.MINT_FRESH -> Color(0x5534D399)
+                    UiStyle.LAVENDER_DREAM -> Color(0x555E3A9E)
+                    UiStyle.DESERT_DUSK -> Color(0x557C2D12)
+                    else -> Color.White.copy(alpha = 0.1f)
+                })
                 .padding(vertical = 12.dp, horizontal = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -108,12 +135,12 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
         GlassContainer {
             L("72-hour forecast", 16)
             Spacer(Modifier.height(10.dp))
-            if (grid) hours.take(12).withIndex().toList().chunked(if (style == UiStyle.BOLD_GRID) 4 else 3).forEach { row ->
+            if (grid) hours.take(12).withIndex().toList().chunked(gridColumns).forEach { row ->
                 Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (i, h) -> Pill(i, h, Modifier.weight(1f)) }
                 }
             } else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (style == UiStyle.FROSTED || style == UiStyle.CRYSTAL_GLASS) 14.dp else 8.dp)) {
-                hours.forEachIndexed { i, h -> Pill(i, h, Modifier.width(76.dp)) }
+                hours.forEachIndexed { i, h -> Pill(i, h, Modifier.width(pillWidth)) }
             }
         }
         GlassContainer {
@@ -122,7 +149,13 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
                 (if (allDays) b.daily else b.daily.take(7)).forEach { d ->
                     Row(
                         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(minOf(radius, 16).dp))
-                            .background(Color.White.copy(alpha = 0.07f)).padding(12.dp),
+                            .background(when (style) {
+                                UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> Color(0xFF111111)
+                                UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFF332D27)
+                                UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0x3322D3EE)
+                                UiStyle.MINT_FRESH -> Color(0x3334D399)
+                                else -> Color.White.copy(alpha = 0.07f)
+                            }).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
