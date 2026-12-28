@@ -39,7 +39,7 @@ import kotlinx.coroutines.delay
 typealias Update = ((UserPreferences) -> UserPreferences) -> Unit
 
 @Composable
-private fun W(s: String, size: Int = 14) = Text(s, color = Color.White, fontSize = size.sp)
+private fun W(s: String, size: Int = 14, color: Color = Color.White) = Text(s, color = color, fontSize = size.sp)
 
 private fun Context.open(i: Intent) { runCatching { startActivity(i) } }
 
