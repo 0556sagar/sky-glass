@@ -28,7 +28,6 @@ import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.*
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 
 typealias Update = ((UserPreferences) -> UserPreferences) -> Unit
 
@@ -276,24 +275,7 @@ fun Onboarding(onDone: () -> Unit) {
 /** The picker keeps the currently selected style in view, including after reopening it. */
 @Composable
 fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit) {
-    val scrollState = rememberScrollState()
-    val density = androidx.compose.ui.platform.LocalDensity.current
-
-    // Each row contains two 198dp previews plus the 12dp row spacing.
-    // Jump to the selected style's row whenever the picker opens or selection changes.
-    LaunchedEffect(current) {
-        val rowIndex = current.ordinal / 2
-        if (rowIndex > 0) {
-            snapshotFlow { scrollState.maxValue }.first { it > 0 }
-            val target = with(density) { (56.dp + (210.dp * rowIndex)).roundToPx() }
-            scrollState.animateScrollTo(target.coerceAtMost(scrollState.maxValue))
-        } else {
-            scrollState.animateScrollTo(0)
-        }
-    }
-
     Column(
-        Modifier.fillMaxWidth().verticalScroll(scrollState),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(Modifier.padding(horizontal = 16.dp)) {
