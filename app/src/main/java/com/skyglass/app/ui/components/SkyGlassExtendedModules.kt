@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -46,7 +47,43 @@ enum class SkyThemePack(val label: String, val colors: List<Color>) {
     DEFAULT("Auto Sky", listOf(Color(0xFF0284C7), Color(0xFF2563EB), Color(0xFF1E3A8A))),
     DESERT("Thar Desert", listOf(Color(0xFFD97706), Color(0xFFB45309), Color(0xFF451A03))),
     MONSOON("Monsoon Mist", listOf(Color(0xFF0F766E), Color(0xFF115E59), Color(0xFF042F2E))),
-    WINTER("Winter Aurora", listOf(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFF090D16)))
+    WINTER("Winter Aurora", listOf(Color(0xFF312E81), Color(0xFF1E1B4B), Color(0xFF090D16))),
+    OCEAN("Deep Ocean", listOf(Color(0xFF082F49), Color(0xFF0369A1), Color(0xFF0C4A6E))),
+    SUNSET("Golden Sunset", listOf(Color(0xFF7C2D12), Color(0xFFEA580C), Color(0xFFFBBF24))),
+    AURORA("Aurora Glow", listOf(Color(0xFF064E3B), Color(0xFF0F766E), Color(0xFF6D28D9))),
+    SAKURA("Sakura Bloom", listOf(Color(0xFF831843), Color(0xFFDB7093), Color(0xFFFBCFE8))),
+    LAVENDER("Lavender Dream", listOf(Color(0xFF312E81), Color(0xFF7C3AED), Color(0xFFC4B5FD))),
+    EMERALD("Emerald Forest", listOf(Color(0xFF052E16), Color(0xFF166534), Color(0xFF65A30D))),
+    ROSE_GOLD("Rose Gold", listOf(Color(0xFF4C1D35), Color(0xFF9D5365), Color(0xFFE7A98B))),
+    MIDNIGHT("Midnight Blue", listOf(Color(0xFF020617), Color(0xFF172554), Color(0xFF1E40AF))),
+    CYBERPUNK("Neon Cyberpunk", listOf(Color(0xFF19002E), Color(0xFF701A75), Color(0xFF0891B2))),
+    GLACIER("Arctic Glacier", listOf(Color(0xFF164E63), Color(0xFF67E8F9), Color(0xFFE0F2FE))),
+    VOLCANO("Volcanic Ember", listOf(Color(0xFF1C1917), Color(0xFF7F1D1D), Color(0xFFEA580C))),
+    TROPICAL("Tropical Coast", listOf(Color(0xFF064E3B), Color(0xFF0D9488), Color(0xFF38BDF8))),
+    AMETHYST("Amethyst Night", listOf(Color(0xFF2E1065), Color(0xFF6B21A8), Color(0xFF312E81))),
+    CLOUD("Silver Clouds", listOf(Color(0xFF334155), Color(0xFF64748B), Color(0xFFCBD5E1))),
+    CANDY("Candy Sky", listOf(Color(0xFFBE185D), Color(0xFF9333EA), Color(0xFF2563EB))),
+    SOLAR("Solar Flare", listOf(Color(0xFF7C2D12), Color(0xFFCA8A04), Color(0xFFB91C1C))),
+    SKY_BLUE("Sky Blue", listOf(Color(0xFF0EA5E9), Color(0xFF38BDF8), Color(0xFFBAE6FD))),
+    CLOUD_NINE("Cloud Nine", listOf(Color(0xFF475569), Color(0xFF94A3B8), Color(0xFFE2E8F0))),
+    RAINBOW("Rainbow Horizon", listOf(Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF8B5CF6))),
+    CORAL("Coral Reef", listOf(Color(0xFF9F1239), Color(0xFFFB7185), Color(0xFFFDBA74))),
+    MINT("Mint Breeze", listOf(Color(0xFF064E3B), Color(0xFF34D399), Color(0xFFA7F3D0))),
+    PEACH("Peach Glow", listOf(Color(0xFF9A3412), Color(0xFFFB923C), Color(0xFFFED7AA))),
+    INDIGO("Indigo Haze", listOf(Color(0xFF1E1B4B), Color(0xFF4338CA), Color(0xFFA5B4FC))),
+    LAGOON("Blue Lagoon", listOf(Color(0xFF164E63), Color(0xFF0891B2), Color(0xFF5EEAD4))),
+    PINE("Pine Valley", listOf(Color(0xFF052E16), Color(0xFF15803D), Color(0xFF86EFAC))),
+    CHERRY("Cherry Blossom", listOf(Color(0xFF881337), Color(0xFFE11D48), Color(0xFFFFE4E6))),
+    COFFEE("Coffee Dusk", listOf(Color(0xFF292524), Color(0xFF78350F), Color(0xFFD6A77A))),
+    PLUM("Plum Velvet", listOf(Color(0xFF3B0764), Color(0xFF86198F), Color(0xFFE879F9))),
+    STEEL("Steel Storm", listOf(Color(0xFF0F172A), Color(0xFF475569), Color(0xFF94A3B8))),
+    LIME("Lime Splash", listOf(Color(0xFF365314), Color(0xFF84CC16), Color(0xFFD9F99D))),
+    FIREWORKS("Fireworks", listOf(Color(0xFF312E81), Color(0xFFDB2777), Color(0xFFF97316))),
+    POLAR("Polar Night", listOf(Color(0xFF020617), Color(0xFF164E63), Color(0xFF67E8F9))),
+    HONEY("Honey Amber", listOf(Color(0xFF78350F), Color(0xFFD97706), Color(0xFFFDE68A))),
+    FROST("Frosted Glass", listOf(Color(0xFF334155), Color(0xFF7DD3FC), Color(0xFFF0F9FF))),
+    ORCHID("Orchid Sky", listOf(Color(0xFF581C87), Color(0xFFC026D3), Color(0xFFF5D0FE))),
+    DUSK("Evening Dusk", listOf(Color(0xFF1E1B4B), Color(0xFF7C2D12), Color(0xFFFB923C)))
 }
 
 /**
@@ -307,14 +344,92 @@ private fun AlertThresholdAndHistoryCard(
 @Composable
 private fun SkyThemePackSelectorCard(selectedPack: SkyThemePack, onSelectPack: (SkyThemePack) -> Unit) {
     GlassContainer {
-        CardTitle("Sky Theme")
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CardTitle("Sky Theme")
+            Text(
+                text = "${SkyThemePack.values().size} styles",
+                color = Color.White.copy(alpha = 0.65f),
+                fontSize = 11.sp
+            )
+        }
+        Text(
+            text = "Choose a gradient for your weather dashboard",
+            color = Color.White.copy(alpha = 0.72f),
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.height(10.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(SkyThemePack.values().toList()) { _, pack ->
-                TextButton(onClick = { onSelectPack(pack) }) {
-                    Text(if (pack == selectedPack) "✓ ${pack.label}" else pack.label, color = Color.White)
+                val selected = pack == selectedPack
+                Column(
+                    modifier = Modifier
+                        .width(116.dp)
+                        .clip(RoundedCornerShape(17.dp))
+                        .background(if (selected) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.12f))
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) Color.White else Color.White.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(17.dp)
+                        )
+                        .clickable { onSelectPack(pack) }
+                        .padding(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.verticalGradient(pack.colors))
+                    ) {
+                        Row(
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            pack.colors.take(3).forEach { swatch ->
+                                Box(
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(swatch)
+                                        .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                                )
+                            }
+                        }
+                        if (selected) {
+                            Surface(
+                                modifier = Modifier.align(Alignment.TopEnd).padding(5.dp),
+                                shape = CircleShape,
+                                color = Color.White
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = Color(0xFF0F172A),
+                                    modifier = Modifier.padding(3.dp).size(13.dp)
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = pack.label,
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
                 }
             }
         }
+        Text(
+            text = "Selected: ${selectedPack.label}",
+            color = Color.White.copy(alpha = 0.72f),
+            fontSize = 11.sp
+        )
     }
 }
 
