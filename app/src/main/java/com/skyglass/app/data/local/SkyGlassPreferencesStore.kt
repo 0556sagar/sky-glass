@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.skyglass.app.domain.model.SavedCity
 import com.skyglass.app.domain.model.UserPreferences
+import com.skyglass.app.domain.model.UiStyle
 import com.skyglass.app.domain.model.WeatherBundle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -28,6 +29,8 @@ class SkyGlassPreferencesStore(context: Context) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private val prefsKey = stringPreferencesKey("preferences")
+    // Separate key keeps the selected dashboard style safe across preference migrations.
+    private val uiStyleKey = stringPreferencesKey("ui_style")
     private val citiesKey = stringPreferencesKey("saved_cities")
     private val activeKey = stringPreferencesKey("active_city")
     private val weatherKey = stringPreferencesKey("weather_cache")
@@ -41,7 +44,13 @@ class SkyGlassPreferencesStore(context: Context) {
     private inline fun <reified T> decode(raw: String?): T? =
         raw?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() }
 
-    val preferencesFlow: Flow<UserPreferences> = data.map { decode<UserPreferences>(it[prefsKey]) ?: UserPreferences() }
+    val preferencesFlow: Flow<UserPreferences> = data.map { stored ->
+        val decoded = decode<UserPreferences>(stored[prefsKey]) ?: UserPreferences()
+        val separatelyStoredStyle = stored[uiStyleKey]?.let { raw ->
+            runCatching { UiStyle.valueOf(raw) }.getOrNull()
+        }
+        decoded.copy(uiStyle = separatelyStoredStyle ?: decoded.uiStyle)
+    }
     val savedCitiesFlow: Flow<List<SavedCity>> = data.map { decode<List<SavedCity>>(it[citiesKey]) ?: emptyList() }
     val activeCityFlow: Flow<SavedCity?> = data.map { decode<SavedCity>(it[activeKey]) }
     val cachedWeatherFlow: Flow<WeatherBundle?> = data.map { decode<WeatherBundle>(it[weatherKey]) }
@@ -49,7 +58,9 @@ class SkyGlassPreferencesStore(context: Context) {
     suspend fun updatePreferences(transform: (UserPreferences) -> UserPreferences) {
         dataStore.edit {
             val current = decode<UserPreferences>(it[prefsKey]) ?: UserPreferences()
-            it[prefsKey] = json.encodeToString(transform(current))
+            val updated = transform(current)
+            it[prefsKey] = json.encodeToString(updated)
+            it[uiStyleKey] = updated.uiStyle.name
         }
     }
 
