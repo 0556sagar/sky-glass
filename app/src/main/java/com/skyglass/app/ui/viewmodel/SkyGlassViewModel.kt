@@ -281,6 +281,12 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setUiStyle(style: UiStyle) {
+        viewModelScope.launch {
+            store.setUiStyle(style)
+        }
+    }
+
     fun clearCache() {
         viewModelScope.launch {
             store.clearWeatherCache()
