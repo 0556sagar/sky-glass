@@ -12,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -19,7 +21,11 @@ import com.skyglass.app.domain.model.*
 import com.skyglass.app.utils.SkyGlassFormatters as F
 import kotlin.math.roundToInt
 
-val UiStyle.hasOwnLayout: Boolean get() = this in listOf(UiStyle.DAY_SHEET, UiStyle.TILE_DECK, UiStyle.LIGHT_CARDS, UiStyle.GRAPH_HOME, UiStyle.CITY_CARDS)
+val UiStyle.hasOwnLayout: Boolean get() = this in listOf(
+    UiStyle.DAY_SHEET, UiStyle.TILE_DECK, UiStyle.LIGHT_CARDS, UiStyle.GRAPH_HOME, UiStyle.CITY_CARDS,
+    UiStyle.ORBITAL, UiStyle.RADAR_SWEEP, UiStyle.HORIZON_FLOW, UiStyle.MOSAIC_X, UiStyle.TERMINAL,
+    UiStyle.AERO_BOARD, UiStyle.NORDIC_AIR, UiStyle.SUNROOM, UiStyle.TIDAL_WAVE
+)
 
 private val ink = Color(0xFF172033)
 
@@ -357,6 +363,233 @@ fun LayoutTop(b: WeatherBundle, p: UserPreferences, style: UiStyle, cities: List
                 MetricTile("HIGH", high, "", Modifier.weight(1f), Color(0x33FFFFFF), 28)
                 MetricTile("LOW", low, "", Modifier.weight(1f), Color(0x33FFFFFF), 28)
                 MetricTile("UV", uv, "", Modifier.weight(1f), Color(0x33FFFFFF), 28)
+            }
+        }
+        UiStyle.ORBITAL -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.fillMaxWidth().height(228.dp).clip(RoundedCornerShape(28.dp))
+                .background(Brush.radialGradient(listOf(Color(0xFF244D7A), Color(0xFF102743), Color(0xFF071326)))),
+                contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    val r = minOf(size.width, size.height) * 0.39f
+                    drawCircle(Color(0x667DD3FC), r, c, style = Stroke(1.5.dp.toPx()))
+                    drawCircle(Color(0x337DD3FC), r * 0.68f, c, style = Stroke(1.dp.toPx()))
+                    drawCircle(Color(0x997DD3FC), 4.dp.toPx(), Offset(c.x + r * 0.88f, c.y - r * 0.46f))
+                    drawLine(Color(0x557DD3FC), Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1.dp.toPx())
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    S("ORBITAL / LIVE", 9, Color(0xFF9CCBFF), true)
+                    WeatherIcon(w.weatherCode, w.isDay, 72.dp)
+                    S(temp, 48, Color.White, true)
+                    S(condition, 12, Color(0xFFD8E9FF))
+                }
+            }
+            Row(horizontalArrangement = gap) {
+                MetricTile("HIGH", high, "TODAY", Modifier.weight(1f), Color(0x442D5B9A), 20)
+                MetricTile("LOW", low, "TODAY", Modifier.weight(1f), Color(0x442D5B9A), 20)
+                MetricTile("WIND", wind, "LIVE", Modifier.weight(1f), Color(0x442D5B9A), 20)
+            }
+        }
+        UiStyle.RADAR_SWEEP -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    S("RADAR / ACTIVE", 10, Color(0xFF65F0B9), true)
+                    HeroNumber(b, p, 58, true)
+                    S("Wind vector ${w.windDirectionDeg}°", 11, Color(0xFFB8EBD8))
+                }
+                Box(Modifier.size(148.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val c = center
+                        val r = size.minDimension * 0.45f
+                        drawCircle(Color(0x665EEAD4), r, c, style = Stroke(1.2.dp.toPx()))
+                        drawCircle(Color(0x445EEAD4), r * 0.66f, c, style = Stroke(1.dp.toPx()))
+                        drawCircle(Color(0x335EEAD4), r * 0.32f, c, style = Stroke(1.dp.toPx()))
+                        drawLine(Color(0xAA5EEAD4), Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1.dp.toPx())
+                        drawLine(Color(0xAA5EEAD4), Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1.dp.toPx())
+                        drawLine(Color(0xCC4ADE80), c, Offset(c.x + r * 0.72f, c.y - r * 0.5f), 2.dp.toPx())
+                        drawCircle(Color(0xFF86EFAC), 4.dp.toPx(), Offset(c.x + r * 0.36f, c.y - r * 0.24f))
+                    }
+                    WeatherIcon(w.weatherCode, w.isDay, 44.dp)
+                }
+            }
+            Row(horizontalArrangement = gap) {
+                MetricTile("HUMIDITY", humidity, "AIR", Modifier.weight(1f), Color(0x4434D399), 8)
+                MetricTile("UV INDEX", uv, "RISK", Modifier.weight(1f), Color(0x4434D399), 8)
+                MetricTile("PRESSURE", F.formatPressure(w.pressureHpa, p.pressureUnit), "HPA", Modifier.weight(1f), Color(0x4434D399), 8)
+            }
+        }
+        UiStyle.HORIZON_FLOW -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF35577C), Color(0xFF263E62), Color(0xFF5C465D))))
+                .padding(18.dp)) {
+                S("HORIZON / RIGHT NOW", 10, Color(0xFFD8E7FF), true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        S(temp, 72, Color.White, false)
+                        S(condition, 14)
+                        S("Feels like ${F.formatTemp(w.feelsLikeC, p.tempUnit)}", 11, Color(0xFFCFDDF0))
+                    }
+                    WeatherIcon(w.weatherCode, w.isDay, 104.dp)
+                }
+                Canvas(Modifier.fillMaxWidth().height(26.dp)) {
+                    val path = Path().apply {
+                        moveTo(0f, size.height * 0.68f)
+                        cubicTo(size.width * 0.24f, size.height * 0.1f, size.width * 0.54f, size.height, size.width, size.height * 0.24f)
+                    }
+                    drawPath(path, Brush.horizontalGradient(listOf(Color(0xFF60A5FA), Color(0xFFFBBF24), Color(0xFFFCA5A5))),
+                        style = Stroke(3.dp.toPx()))
+                }
+            }
+            Row(horizontalArrangement = gap) {
+                MetricTile("SUNRISE", d?.let { epochText(it.sunriseIso, if (p.use24Hour) "HH:mm" else "h:mm a") } ?: "--",
+                    "GOLDEN", Modifier.weight(1f), Color(0x3349B8E8), 22)
+                MetricTile("SUNSET", d?.let { epochText(it.sunsetIso, if (p.use24Hour) "HH:mm" else "h:mm a") } ?: "--",
+                    "GOLDEN", Modifier.weight(1f), Color(0x3349B8E8), 22)
+                MetricTile("UV", uv, "INDEX", Modifier.weight(1f), Color(0x3349B8E8), 22)
+            }
+        }
+        UiStyle.MOSAIC_X -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(horizontalArrangement = gap) {
+                Column(Modifier.weight(1.25f).height(158.dp).clip(RoundedCornerShape(20.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF5B3A9A), Color(0xFF263B73)))).padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween) {
+                    S("MOSAIC / NOW", 9, Color(0xFFE8DDFF), true)
+                    Column {
+                        WeatherIcon(w.weatherCode, w.isDay, 44.dp)
+                        S(temp, 52, Color.White, true)
+                        S(condition, 11, Color(0xFFE4D8FF))
+                    }
+                }
+                Column(Modifier.weight(0.75f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MetricTile("HIGH", high, "MAX TODAY", Modifier.weight(1f).fillMaxWidth(), Color(0x554C3280), 16)
+                    MetricTile("LOW", low, "MIN TODAY", Modifier.weight(1f).fillMaxWidth(), Color(0x554C3280), 16)
+                }
+            }
+            Row(horizontalArrangement = gap) {
+                MetricTile("WIND", wind, "DIRECTION ${w.windDirectionDeg}°", Modifier.weight(1f), Color(0x554C3280), 16)
+                MetricTile("HUMIDITY", humidity, "AIR", Modifier.weight(1f), Color(0x554C3280), 16)
+                MetricTile("UV", uv, "INDEX", Modifier.weight(1f), Color(0x554C3280), 16)
+            }
+        }
+        UiStyle.TERMINAL -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF04130E)).border(1.dp, Color(0xFF26785C), RoundedCornerShape(8.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                S("> WEATHER_NODE", 10, Color(0xFF4ADE80), true)
+                S("● CONNECTED", 9, Color(0xFF86EFAC), true)
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF26785C)))
+            S("LOCATION: ${b.locationName.uppercase()}", 10, Color(0xFF9CCDB5))
+            S("CURRENT_TEMPERATURE", 9, Color(0xFF6BA98A))
+            S(temp, 68, Color(0xFF6EE7A0), true)
+            S("STATUS: ${condition.uppercase()}", 11, Color(0xFFD1FAE5))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF194B39)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                S("HUM ${humidity}", 10, Color(0xFF86EFAC))
+                S("WIND ${wind}", 10, Color(0xFF86EFAC))
+                S("UV ${uv}", 10, Color(0xFF86EFAC))
+            }
+            S("SYS.PRESSURE = ${F.formatPressure(w.pressureHpa, p.pressureUnit)}", 10, Color(0xFF9CCDB5))
+        }
+        UiStyle.AERO_BOARD -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF14283F)).border(1.dp, Color(0xFF4D789A), RoundedCornerShape(10.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                S("SKY / DEPARTURES", 10, Color(0xFF9FC7E8), true)
+                S("LIVE BOARD", 9, Color(0xFF7DD3FC), true)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    S(temp, 60, Color.White, true)
+                    S(condition, 13, Color(0xFFD6E6F5))
+                    S("FEELS ${F.formatTemp(w.feelsLikeC, p.tempUnit)}", 10, Color(0xFF9FC7E8))
+                }
+                WeatherIcon(w.weatherCode, w.isDay, 86.dp)
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF4D789A)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                S("HIGH  $high", 10, Color(0xFFE0F2FE), true)
+                S("LOW  $low", 10, Color(0xFFE0F2FE), true)
+                S("WIND  $wind", 10, Color(0xFFE0F2FE), true)
+            }
+            b.daily.take(2).forEachIndexed { index, day ->
+                Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    S(if (index == 0) "TODAY" else "NEXT", 9, Color(0xFF9FC7E8), true)
+                    S(F.getWmoCondition(day.weatherCode, p.language).uppercase(), 9)
+                    S("${F.formatTemp(day.maxTempC, p.tempUnit)} / ${F.formatTemp(day.minTempC, p.tempUnit)}", 10)
+                }
+            }
+        }
+        UiStyle.NORDIC_AIR -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF1D5569), Color(0xFF0B2F43))))
+            .border(1.dp, Color(0x558CD9E8), RoundedCornerShape(34.dp)).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            S("NORDIC / WEATHER", 10, Color(0xFFB9EAF3), true)
+            Box(Modifier.size(126.dp).clip(RoundedCornerShape(100.dp))
+                .background(Color(0x338CD9E8)).border(1.dp, Color(0x668CD9E8), RoundedCornerShape(100.dp)),
+                contentAlignment = Alignment.Center) {
+                WeatherIcon(w.weatherCode, w.isDay, 92.dp)
+            }
+            S(temp, 68, Color.White, false)
+            S(condition, 15, Color(0xFFD6F3F7))
+            S("FEELS ${F.formatTemp(w.feelsLikeC, p.tempUnit)}", 10, Color(0xFFB9EAF3))
+            Row(horizontalArrangement = gap) {
+                MetricTile("WIND", wind, "", Modifier.weight(1f), Color(0x554C829A), 28)
+                MetricTile("HUMIDITY", humidity, "", Modifier.weight(1f), Color(0x554C829A), 28)
+                MetricTile("UV", uv, "", Modifier.weight(1f), Color(0x554C829A), 28)
+            }
+        }
+        UiStyle.SUNROOM -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    S("SUNROOM / TODAY", 10, Color(0xFFFFD6A5), true)
+                    S(temp, 72, Color(0xFFFFF1DA), false)
+                    S(condition, 14, Color(0xFFFFE2C2))
+                    S("Feels ${F.formatTemp(w.feelsLikeC, p.tempUnit)}", 11, Color(0xFFF8CDAF))
+                }
+                Box(Modifier.size(136.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE5A5), Color(0xFFFFA94D), Color(0x00FF8A45))),
+                            size.minDimension * 0.47f, center)
+                    }
+                    WeatherIcon(w.weatherCode, w.isDay, 86.dp)
+                }
+            }
+            Row(horizontalArrangement = gap) {
+                MetricTile("SUNRISE", d?.let { epochText(it.sunriseIso, if (p.use24Hour) "HH:mm" else "h:mm a") } ?: "--",
+                    "LOCAL", Modifier.weight(1f), Color(0x553E2535), 18)
+                MetricTile("SUNSET", d?.let { epochText(it.sunsetIso, if (p.use24Hour) "HH:mm" else "h:mm a") } ?: "--",
+                    "LOCAL", Modifier.weight(1f), Color(0x553E2535), 18)
+            }
+            MetricTile("UV / SUN EXPOSURE", uv, "INDEX", Modifier.fillMaxWidth(), Color(0x553E2535), 18)
+        }
+        UiStyle.TIDAL_WAVE -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    S("TIDAL / LIVE CONDITIONS", 10, Color(0xFF9BE7F2), true)
+                    S(temp, 70, Color.White, false)
+                    S(condition, 14)
+                    S("Feels ${F.formatTemp(w.feelsLikeC, p.tempUnit)}", 11, Color(0xFFBAE6FD))
+                }
+                WeatherIcon(w.weatherCode, w.isDay, 92.dp)
+            }
+            Canvas(Modifier.fillMaxWidth().height(42.dp)) {
+                repeat(3) { index ->
+                    val path = Path().apply {
+                        val y = size.height * (0.25f + index * 0.24f)
+                        moveTo(0f, y)
+                        cubicTo(size.width * 0.24f, y - 15f, size.width * 0.48f, y + 15f,
+                            size.width * 0.72f, y)
+                        cubicTo(size.width * 0.84f, y - 9f, size.width * 0.92f, y + 8f, size.width, y)
+                    }
+                    drawPath(path, Color(0x887BE3F2).copy(alpha = 0.75f - index * 0.18f),
+                        style = Stroke((3 - index * 0.6f).dp.toPx()))
+                }
+            }
+            Row(horizontalArrangement = gap) {
+                MetricTile("WIND", wind, "FLOW", Modifier.weight(1f), Color(0x4438BDF8), 22)
+                MetricTile("HUMIDITY", humidity, "MOISTURE", Modifier.weight(1f), Color(0x4438BDF8), 22)
+                MetricTile("PRESSURE", F.formatPressure(w.pressureHpa, p.pressureUnit), "SEA LEVEL", Modifier.weight(1f), Color(0x4438BDF8), 22)
             }
         }
         else -> Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

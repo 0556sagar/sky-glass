@@ -77,23 +77,28 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
     var allDays by remember { mutableStateOf(false) }
     val hours = b.hourly.take(72)
     val grid = style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID,
-        UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL, UiStyle.MONOCHROME, UiStyle.NEON_PULSE, UiStyle.DARK_CARDS)
+        UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL, UiStyle.MONOCHROME, UiStyle.NEON_PULSE, UiStyle.DARK_CARDS,
+        UiStyle.RADAR_SWEEP, UiStyle.MOSAIC_X, UiStyle.TERMINAL, UiStyle.AERO_BOARD)
     val gridColumns = when (style) {
-        UiStyle.BOLD_GRID -> 4
-        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST, UiStyle.MONOCHROME -> 2
+        UiStyle.BOLD_GRID, UiStyle.TERMINAL -> 4
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST, UiStyle.MONOCHROME, UiStyle.AERO_BOARD -> 2
         else -> 3
     }
     val pillWidth = when (style) {
         UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> 62.dp
         UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> 88.dp
         UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> 82.dp
+        UiStyle.ORBITAL, UiStyle.NORDIC_AIR -> 90.dp
+        UiStyle.TERMINAL, UiStyle.AERO_BOARD -> 68.dp
         else -> 76.dp
     }
     val radius = when (style) {
         UiStyle.BOLD_GRID, UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> 0
         UiStyle.SKYCAST, UiStyle.DARK_CARDS, UiStyle.CYBER_GRID, UiStyle.NEON_PULSE -> 8
         UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> 36
-        UiStyle.TORONTO, UiStyle.MINT_FRESH -> 30
+        UiStyle.TORONTO, UiStyle.MINT_FRESH, UiStyle.NORDIC_AIR -> 30
+        UiStyle.TERMINAL, UiStyle.AERO_BOARD, UiStyle.RADAR_SWEEP -> 6
+        UiStyle.MOSAIC_X -> 14
         else -> 22
     }
     val accent = when (style) {
@@ -103,6 +108,13 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
         UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
         UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
         UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+        UiStyle.ORBITAL -> Color(0xFF7DD3FC)
+        UiStyle.RADAR_SWEEP, UiStyle.TIDAL_WAVE -> Color(0xFF5EEAD4)
+        UiStyle.HORIZON_FLOW, UiStyle.AERO_BOARD -> Color(0xFF93C5FD)
+        UiStyle.MOSAIC_X -> Color(0xFFC4B5FD)
+        UiStyle.TERMINAL -> Color(0xFF4ADE80)
+        UiStyle.NORDIC_AIR -> Color(0xFFB8E5F0)
+        UiStyle.SUNROOM -> Color(0xFFFFBE72)
         else -> Color(0xFF7DD3FC)
     }
 
@@ -118,6 +130,15 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
                     UiStyle.MINT_FRESH -> Color(0x5534D399)
                     UiStyle.LAVENDER_DREAM -> Color(0x555E3A9E)
                     UiStyle.DESERT_DUSK -> Color(0x557C2D12)
+                    UiStyle.ORBITAL -> Color(0x442D5B9A)
+                    UiStyle.RADAR_SWEEP -> Color(0x4434D399)
+                    UiStyle.HORIZON_FLOW -> Color(0x3349B8E8)
+                    UiStyle.MOSAIC_X -> Color(0x554C3280)
+                    UiStyle.TERMINAL -> Color(0xFF09231C)
+                    UiStyle.AERO_BOARD -> Color(0xFF1D3048)
+                    UiStyle.NORDIC_AIR -> Color(0x554C829A)
+                    UiStyle.SUNROOM -> Color(0x553E2535)
+                    UiStyle.TIDAL_WAVE -> Color(0x4438BDF8)
                     else -> Color.White.copy(alpha = 0.1f)
                 })
                 .padding(vertical = 12.dp, horizontal = 10.dp),
@@ -154,6 +175,15 @@ fun StyleForecast(b: WeatherBundle, p: UserPreferences, style: UiStyle) {
                                 UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFF332D27)
                                 UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0x3322D3EE)
                                 UiStyle.MINT_FRESH -> Color(0x3334D399)
+                                UiStyle.ORBITAL -> Color(0x332D5B9A)
+                                UiStyle.RADAR_SWEEP -> Color(0x3334D399)
+                                UiStyle.HORIZON_FLOW -> Color(0x3349B8E8)
+                                UiStyle.MOSAIC_X -> Color(0x444C3280)
+                                UiStyle.TERMINAL -> Color(0xFF071B16)
+                                UiStyle.AERO_BOARD -> Color(0xFF20364F)
+                                UiStyle.NORDIC_AIR -> Color(0x334C829A)
+                                UiStyle.SUNROOM -> Color(0x443E2535)
+                                UiStyle.TIDAL_WAVE -> Color(0x3338BDF8)
                                 else -> Color.White.copy(alpha = 0.07f)
                             }).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically

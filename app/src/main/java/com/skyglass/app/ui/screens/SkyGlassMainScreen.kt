@@ -530,12 +530,21 @@ private fun TopLocationHeader(
         UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
         UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
         UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+        UiStyle.ORBITAL -> Color(0xFF7DD3FC)
+        UiStyle.RADAR_SWEEP, UiStyle.TIDAL_WAVE -> Color(0xFF5EEAD4)
+        UiStyle.HORIZON_FLOW, UiStyle.AERO_BOARD -> Color(0xFF93C5FD)
+        UiStyle.MOSAIC_X -> Color(0xFFC4B5FD)
+        UiStyle.TERMINAL -> Color(0xFF4ADE80)
+        UiStyle.NORDIC_AIR -> Color(0xFFB8E5F0)
+        UiStyle.SUNROOM -> Color(0xFFFFBE72)
         else -> Color(0xFF7DD3FC)
     }
     val label = SkyGlassFormatters.formatUpdatedLabel(lastUpdatedMillis, use24Hour, lang)
     val status = if (isOffline) "$label • Offline" else label
-    val compact = uiStyle in setOf(UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST)
-    val pill = uiStyle in setOf(UiStyle.TORONTO, UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC, UiStyle.MINT_FRESH)
+    val compact = uiStyle in setOf(UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST,
+        UiStyle.TERMINAL, UiStyle.AERO_BOARD)
+    val pill = uiStyle in setOf(UiStyle.TORONTO, UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC,
+        UiStyle.MINT_FRESH, UiStyle.ORBITAL, UiStyle.NORDIC_AIR, UiStyle.TIDAL_WAVE, UiStyle.SUNROOM)
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically

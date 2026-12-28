@@ -66,6 +66,15 @@ val UiStyle.spec: StyleSpec get() = when (this) {
     UiStyle.LAVENDER_DREAM -> StyleSpec(listOf(c(0xFF1E1B4B), c(0xFF4C1D95), c(0xFF6B21A8)), c(0x555E3A9E), c(0x88C4B5FD), 30, Scene.STARS, heroSize = 108)
     UiStyle.DESERT_DUSK -> StyleSpec(listOf(c(0xFF27130B), c(0xFF78350F), c(0xFFB45309)), c(0x557C2D12), c(0x88FBBF24), 18, Scene.HOUSE, leftHero = true, heroSize = 112, thin = false)
     UiStyle.CRYSTAL_GLASS -> StyleSpec(listOf(c(0xFF243B55), c(0xFF416A8A), c(0xFF6B8EAA)), c(0x33FFFFFF), c(0x99E0F2FE), 36, Scene.HILLS, heroSize = 100)
+    UiStyle.ORBITAL -> StyleSpec(listOf(c(0xFF06142D), c(0xFF17345B), c(0xFF081326)), c(0x442D5B9A), c(0x667DD3FC), 28, Scene.STARS, heroSize = 94)
+    UiStyle.RADAR_SWEEP -> StyleSpec(listOf(c(0xFF031B19), c(0xFF064B3F), c(0xFF071A2C)), c(0x4434D399), c(0x8878F0C0), 10, Scene.STARS, leftHero = true, heroSize = 84, thin = false)
+    UiStyle.HORIZON_FLOW -> StyleSpec(listOf(c(0xFF172B4D), c(0xFF3D587B), c(0xFF895F6C)), c(0x3349B8E8), c(0x667CC7E8), 30, Scene.HILLS, heroSize = 92)
+    UiStyle.MOSAIC_X -> StyleSpec(listOf(c(0xFF1A1034), c(0xFF3D1B67), c(0xFF17264C)), c(0x554C3280), c(0x995B8CEB), 16, Scene.STARS, leftHero = true, heroSize = 92, thin = false)
+    UiStyle.TERMINAL -> StyleSpec(listOf(c(0xFF020B09), c(0xFF071B16), c(0xFF020907)), c(0xFF0A2119), c(0xFF26785C), 4, Scene.NONE, leftHero = true, heroSize = 82, thin = false)
+    UiStyle.AERO_BOARD -> StyleSpec(listOf(c(0xFF0C192A), c(0xFF1B3048), c(0xFF14243A)), c(0xFF20364F), c(0xFF4D789A), 8, Scene.NONE, leftHero = true, heroSize = 88, thin = false)
+    UiStyle.NORDIC_AIR -> StyleSpec(listOf(c(0xFF092637), c(0xFF17465B), c(0xFF102D43)), c(0x554C829A), c(0x888CD9E8), 36, Scene.HILLS, heroSize = 100)
+    UiStyle.SUNROOM -> StyleSpec(listOf(c(0xFF3B1823), c(0xFF8B3E31), c(0xFFD88A4B)), c(0x553E2535), c(0x88F6B66A), 26, Scene.HOUSE, leftHero = true, heroSize = 108, thin = false)
+    UiStyle.TIDAL_WAVE -> StyleSpec(listOf(c(0xFF031C35), c(0xFF075985), c(0xFF0E7490)), c(0x4438BDF8), c(0x8867E8F9), 32, Scene.HILLS, heroSize = 96)
 }
 
 val LocalUiStyle = staticCompositionLocalOf { UiStyle.CLASSIC }

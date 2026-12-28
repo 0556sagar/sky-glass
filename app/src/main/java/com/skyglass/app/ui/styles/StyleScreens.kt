@@ -69,6 +69,13 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
         UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
         UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
         UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+        UiStyle.ORBITAL -> Color(0xFF7DD3FC)
+        UiStyle.RADAR_SWEEP, UiStyle.TIDAL_WAVE -> Color(0xFF5EEAD4)
+        UiStyle.HORIZON_FLOW, UiStyle.AERO_BOARD -> Color(0xFF93C5FD)
+        UiStyle.MOSAIC_X -> Color(0xFFC4B5FD)
+        UiStyle.TERMINAL -> Color(0xFF4ADE80)
+        UiStyle.NORDIC_AIR -> Color(0xFFB8E5F0)
+        UiStyle.SUNROOM -> Color(0xFFFFBE72)
         else -> style.spec.border.takeUnless { it == Color.Transparent } ?: Color(0xFF7DD3FC)
     }
     val shape = when (style) {
@@ -76,6 +83,9 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
         UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC, UiStyle.MINT_FRESH -> RoundedCornerShape(36.dp)
         UiStyle.EDITORIAL -> RoundedCornerShape(2.dp)
         UiStyle.AMOLED_MINIMAL -> RoundedCornerShape(0.dp)
+        UiStyle.TERMINAL, UiStyle.AERO_BOARD, UiStyle.RADAR_SWEEP -> RoundedCornerShape(6.dp)
+        UiStyle.MOSAIC_X -> RoundedCornerShape(14.dp)
+        UiStyle.ORBITAL, UiStyle.NORDIC_AIR, UiStyle.TIDAL_WAVE -> RoundedCornerShape(32.dp)
         else -> RoundedCornerShape(24.dp)
     }
     val icons = when (style) {
@@ -113,6 +123,15 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
         UiStyle.LAVENDER_DREAM -> listOf("✿", "☾", "⌖", "◷", "✧")
         UiStyle.DESERT_DUSK -> listOf("◒", "♨", "⌖", "◷", "◇")
         UiStyle.CRYSTAL_GLASS -> listOf("◇", "✧", "⌖", "◷", "◈")
+        UiStyle.ORBITAL -> listOf("◉", "◎", "⌖", "◷", "✦")
+        UiStyle.RADAR_SWEEP -> listOf("⌁", "◉", "⌖", "◷", "⌘")
+        UiStyle.HORIZON_FLOW -> listOf("☼", "⌁", "⌖", "◷", "◒")
+        UiStyle.MOSAIC_X -> listOf("▦", "▣", "◈", "◷", "✧")
+        UiStyle.TERMINAL -> listOf(">_", "[]", "⌖", "::", "...")
+        UiStyle.AERO_BOARD -> listOf("✈", "▤", "⌖", "◷", "•••")
+        UiStyle.NORDIC_AIR -> listOf("❄", "◉", "⌖", "◷", "◇")
+        UiStyle.SUNROOM -> listOf("☀", "◒", "⌖", "◷", "✦")
+        UiStyle.TIDAL_WAVE -> listOf("≋", "⌁", "⌖", "◷", "◉")
     }
     val labels = listOf("Home", "UI Style", "Cities", "Clock", "More")
     val lightNavigation = style == UiStyle.DAY_SHEET || style == UiStyle.LIGHT_CARDS
@@ -337,6 +356,13 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
                     UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
                     UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
                     UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+                    UiStyle.ORBITAL -> Color(0xFF7DD3FC)
+                    UiStyle.RADAR_SWEEP, UiStyle.TIDAL_WAVE -> Color(0xFF5EEAD4)
+                    UiStyle.HORIZON_FLOW, UiStyle.AERO_BOARD -> Color(0xFF93C5FD)
+                    UiStyle.MOSAIC_X -> Color(0xFFC4B5FD)
+                    UiStyle.TERMINAL -> Color(0xFF4ADE80)
+                    UiStyle.NORDIC_AIR -> Color(0xFFB8E5F0)
+                    UiStyle.SUNROOM -> Color(0xFFFFBE72)
                     else -> Color(0xFF7DD3FC)
                 }
                 val cardShape = RoundedCornerShape(spec.radius.coerceIn(4, 22).dp)
