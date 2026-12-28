@@ -112,6 +112,15 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
         UiStyle.CRYSTAL_GLASS -> listOf("◇", "✧", "⌖", "◷", "◈")
     }
     val labels = listOf("Home", "UI Style", "Cities", "Clock", "More")
+    val lightNavigation = style == UiStyle.DAY_SHEET || style == UiStyle.LIGHT_CARDS
+    val navigationText = if (lightNavigation) Color(0xFF1E293B) else Color.White
+    val navigationActive = when (style) {
+        UiStyle.DAY_SHEET -> Color(0xFF1D4ED8)
+        UiStyle.LIGHT_CARDS -> Color(0xFF0F766E)
+        else -> accent
+    }
+    val navigationBorder = if (lightNavigation) Color(0x331E293B) else
+        (style.spec.border.takeUnless { it == Color.Transparent } ?: accent.copy(alpha = 0.28f))
     Row(
         (if (isPreview) modifier else modifier.navigationBarsPadding()).padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(shape)
@@ -122,7 +131,7 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
                 else -> Color(0xE6151827)
             })
             .border(if (style == UiStyle.NEON_PULSE || style == UiStyle.CYBER_GRID || style == UiStyle.CRYSTAL_GLASS) 1.5.dp else 0.8.dp,
-                style.spec.border.takeUnless { it == Color.Transparent } ?: accent.copy(alpha = 0.28f), shape)
+                navigationBorder, shape)
             .padding(if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 3.dp else 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
@@ -137,13 +146,17 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
             }
             Column(
                 Modifier.weight(1f).clip(selectedShape)
-                    .background(if (selected) accent.copy(alpha = if (style == UiStyle.AMOLED_MINIMAL) 0.2f else 0.18f) else Color.Transparent)
+                    .background(
+                        if (selected) navigationActive.copy(alpha = if (lightNavigation) 0.14f else if (style == UiStyle.AMOLED_MINIMAL) 0.2f else 0.18f)
+                        else Color.Transparent
+                    )
                     .clickable(enabled = !isPreview) { onTab(destination) }
                     .padding(horizontal = 2.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                W(if (index == 1) "UI" else glyph, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 11 else 19)
-                W(labels[index], 9)
+                val itemColor = if (lightNavigation && selected) navigationActive else navigationText
+                W(if (index == 1) "UI" else glyph, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 11 else 19, itemColor)
+                W(labels[index], 9, itemColor)
                 if (selected && style in setOf(UiStyle.NEON_PULSE, UiStyle.CYBER_GRID, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST)) {
                     Box(Modifier.padding(top = 2.dp).width(14.dp).height(2.dp).background(accent))
                 }
