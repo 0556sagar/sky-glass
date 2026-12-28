@@ -62,7 +62,27 @@ enum class SkyThemePack(val label: String, val colors: List<Color>) {
     AMETHYST("Amethyst Night", listOf(Color(0xFF2E1065), Color(0xFF6B21A8), Color(0xFF312E81))),
     CLOUD("Silver Clouds", listOf(Color(0xFF334155), Color(0xFF64748B), Color(0xFFCBD5E1))),
     CANDY("Candy Sky", listOf(Color(0xFFBE185D), Color(0xFF9333EA), Color(0xFF2563EB))),
-    SOLAR("Solar Flare", listOf(Color(0xFF7C2D12), Color(0xFFCA8A04), Color(0xFFB91C1C)))
+    SOLAR("Solar Flare", listOf(Color(0xFF7C2D12), Color(0xFFCA8A04), Color(0xFFB91C1C))),
+    SKY_BLUE("Sky Blue", listOf(Color(0xFF0EA5E9), Color(0xFF38BDF8), Color(0xFFBAE6FD))),
+    CLOUD_NINE("Cloud Nine", listOf(Color(0xFF475569), Color(0xFF94A3B8), Color(0xFFE2E8F0))),
+    RAINBOW("Rainbow Horizon", listOf(Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF8B5CF6))),
+    CORAL("Coral Reef", listOf(Color(0xFF9F1239), Color(0xFFFB7185), Color(0xFFFDBA74))),
+    MINT("Mint Breeze", listOf(Color(0xFF064E3B), Color(0xFF34D399), Color(0xFFA7F3D0))),
+    PEACH("Peach Glow", listOf(Color(0xFF9A3412), Color(0xFFFB923C), Color(0xFFFED7AA))),
+    INDIGO("Indigo Haze", listOf(Color(0xFF1E1B4B), Color(0xFF4338CA), Color(0xFFA5B4FC))),
+    LAGOON("Blue Lagoon", listOf(Color(0xFF164E63), Color(0xFF0891B2), Color(0xFF5EEAD4))),
+    PINE("Pine Valley", listOf(Color(0xFF052E16), Color(0xFF15803D), Color(0xFF86EFAC))),
+    CHERRY("Cherry Blossom", listOf(Color(0xFF881337), Color(0xFFE11D48), Color(0xFFFFE4E6))),
+    COFFEE("Coffee Dusk", listOf(Color(0xFF292524), Color(0xFF78350F), Color(0xFFD6A77A))),
+    PLUM("Plum Velvet", listOf(Color(0xFF3B0764), Color(0xFF86198F), Color(0xFFE879F9))),
+    STEEL("Steel Storm", listOf(Color(0xFF0F172A), Color(0xFF475569), Color(0xFF94A3B8))),
+    LIME("Lime Splash", listOf(Color(0xFF365314), Color(0xFF84CC16), Color(0xFFD9F99D))),
+    FIREWORKS("Fireworks", listOf(Color(0xFF312E81), Color(0xFFDB2777), Color(0xFFF97316))),
+    POLAR("Polar Night", listOf(Color(0xFF020617), Color(0xFF164E63), Color(0xFF67E8F9))),
+    HONEY("Honey Amber", listOf(Color(0xFF78350F), Color(0xFFD97706), Color(0xFFFDE68A))),
+    FROST("Frosted Glass", listOf(Color(0xFF334155), Color(0xFF7DD3FC), Color(0xFFF0F9FF))),
+    ORCHID("Orchid Sky", listOf(Color(0xFF581C87), Color(0xFFC026D3), Color(0xFFF5D0FE))),
+    DUSK("Evening Dusk", listOf(Color(0xFF1E1B4B), Color(0xFF7C2D12), Color(0xFFFB923C)))
 }
 
 /**
