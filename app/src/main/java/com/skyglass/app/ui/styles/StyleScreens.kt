@@ -51,14 +51,34 @@ fun StyleSwitch(p: UserPreferences, update: Update) = GlassContainer {
 }
 
 @Composable
-fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier) {
-    Row(modifier.navigationBarsPadding().padding(12.dp).clip(RoundedCornerShape(32.dp))
-        .background(Color(0xE6151827)).padding(6.dp)) {
-        listOf("🏠" to "Home", "☀️" to "UV", "🏙" to "Cities", "🕒" to "Clock", "💬" to "Feedback").forEachIndexed { index, (icon, name) ->
+fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: UiStyle = UiStyle.CLASSIC) {
+    val shape = when (style) {
+        UiStyle.BOLD_GRID, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST -> RoundedCornerShape(8.dp)
+        UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> RoundedCornerShape(36.dp)
+        else -> RoundedCornerShape(24.dp)
+    }
+    val navItems = when (style) {
+        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> listOf("⌂" to "Home", "◉" to "UV", "⌖" to "Cities", "◷" to "Clock", "✉" to "Feedback")
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> listOf("01" to "Home", "02" to "UV", "03" to "Cities", "04" to "Clock", "05" to "Feedback")
+        UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> listOf("⌂" to "Home", "☼" to "UV", "▦" to "Cities", "◷" to "Clock", "···" to "More")
+        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> listOf("⌂" to "Home", "☀" to "UV", "♧" to "Cities", "◷" to "Clock", "✉" to "Feedback")
+        else -> listOf("🏠" to "Home", "☀️" to "UV", "🏙" to "Cities", "🕒" to "Clock", "💬" to "Feedback")
+    }
+    Row(modifier.navigationBarsPadding().padding(12.dp).clip(shape)
+        .background(if (style == UiStyle.AMOLED_MINIMAL || style == UiStyle.MONOCHROME) Color.Black else Color(0xE6151827))
+        .border(if (style == UiStyle.NEON_PULSE || style == UiStyle.CYBER_GRID) 1.5.dp else 0.dp, style.spec.border, shape).padding(6.dp)) {
+        navItems.forEachIndexed { index, (icon, name) ->
             val i = if (index == 0) 0 else index + 1
-            Column(Modifier.clip(RoundedCornerShape(24.dp)).background(if (i == tab) Color(0x553D8BFF) else Color.Transparent)
+            val selectedColor = when (style) {
+                UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+                UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK -> Color(0xFFFBBF24)
+                UiStyle.MINT_FRESH, UiStyle.FOREST -> Color(0xFF6AEEBF)
+                UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+                else -> Color(0xFF7DD3FC)
+            }
+            Column(Modifier.clip(shape).background(if (i == tab) selectedColor.copy(alpha = 0.22f) else Color.Transparent)
                 .clickable { onTab(i) }.padding(horizontal = 7.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                W(icon, 18); W(name, 10)
+                W(icon, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 12 else 18); W(name, 10)
             }
         }
     }
