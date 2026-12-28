@@ -52,33 +52,94 @@ fun StyleSwitch(p: UserPreferences, update: Update) = GlassContainer {
 
 @Composable
 fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: UiStyle = UiStyle.CLASSIC) {
+    val accent = when (style) {
+        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+        UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.ORANGE -> Color(0xFFFBBF24)
+        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+        UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+        UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+        else -> style.spec.border.takeUnless { it == Color.Transparent } ?: Color(0xFF7DD3FC)
+    }
     val shape = when (style) {
-        UiStyle.BOLD_GRID, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST -> RoundedCornerShape(8.dp)
-        UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> RoundedCornerShape(36.dp)
+        UiStyle.BOLD_GRID, UiStyle.MONOCHROME, UiStyle.PAPER_FORECAST, UiStyle.CYBER_GRID -> RoundedCornerShape(7.dp)
+        UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC, UiStyle.MINT_FRESH -> RoundedCornerShape(36.dp)
+        UiStyle.EDITORIAL -> RoundedCornerShape(2.dp)
+        UiStyle.AMOLED_MINIMAL -> RoundedCornerShape(0.dp)
         else -> RoundedCornerShape(24.dp)
     }
-    val navItems = when (style) {
-        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> listOf("⌂" to "Home", "◉" to "UV", "⌖" to "Cities", "◷" to "Clock", "✉" to "Feedback")
-        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> listOf("01" to "Home", "02" to "UV", "03" to "Cities", "04" to "Clock", "05" to "Feedback")
-        UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> listOf("⌂" to "Home", "☼" to "UV", "▦" to "Cities", "◷" to "Clock", "···" to "More")
-        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> listOf("⌂" to "Home", "☀" to "UV", "♧" to "Cities", "◷" to "Clock", "✉" to "Feedback")
-        else -> listOf("🏠" to "Home", "☀️" to "UV", "🏙" to "Cities", "🕒" to "Clock", "💬" to "Feedback")
+    val icons = when (style) {
+        UiStyle.CLASSIC -> listOf("⌂", "☀", "▦", "◷", "✉")
+        UiStyle.NIGHT_SKY -> listOf("☾", "✧", "⌖", "◷", "☄")
+        UiStyle.SKYCAST -> listOf("◉", "☼", "⌖", "◴", "▤")
+        UiStyle.FOREST -> listOf("♧", "❀", "⌖", "◷", "♢")
+        UiStyle.AMOLED_MINIMAL -> listOf("⌂", "◐", "▣", "◷", "⋯")
+        UiStyle.ORANGE -> listOf("◈", "☀", "⌖", "◴", "➤")
+        UiStyle.TORONTO -> listOf("▰", "◉", "▤", "◷", "•••")
+        UiStyle.COZY_HOUSE -> listOf("⌂", "☕", "♙", "◷", "♡")
+        UiStyle.PASTEL -> listOf("✿", "☼", "⌖", "◷", "♡")
+        UiStyle.BOLD_GRID -> listOf("▦", "▥", "▤", "▧", "＋")
+        UiStyle.THUNDER_3D -> listOf("ϟ", "⚡", "⌖", "◷", "✦")
+        UiStyle.SUNSET -> listOf("◒", "☼", "⌖", "◷", "✉")
+        UiStyle.DARK_CARDS -> listOf("■", "◉", "▦", "◷", "···")
+        UiStyle.ROYAL_BLUE -> listOf("♛", "✧", "⌖", "◷", "♜")
+        UiStyle.ATMOSPHERIC -> listOf("◌", "☁", "⌖", "◷", "⌁")
+        UiStyle.BENTO -> listOf("▦", "◉", "▣", "◷", "＋")
+        UiStyle.FROSTED -> listOf("◇", "☼", "⌖", "◷", "✧")
+        UiStyle.EDITORIAL -> listOf("01", "02", "03", "04", "05")
+        UiStyle.AURORA -> listOf("✧", "☾", "⌖", "◷", "✦")
+        UiStyle.DAY_SHEET -> listOf("▱", "☀", "⌖", "◷", "▤")
+        UiStyle.TILE_DECK -> listOf("▦", "▣", "▤", "◷", "＋")
+        UiStyle.LIGHT_CARDS -> listOf("▭", "☼", "⌖", "◷", "♡")
+        UiStyle.GRAPH_HOME -> listOf("⌁", "⌇", "⌖", "◷", "∿")
+        UiStyle.CITY_CARDS -> listOf("▥", "⌖", "▦", "◷", "▣")
+        UiStyle.NEON_PULSE -> listOf("✳", "⌁", "⌖", "◷", "⟡")
+        UiStyle.OCEAN_DEPTH -> listOf("≋", "◉", "⌖", "◷", "♧")
+        UiStyle.SOLAR_GLOW -> listOf("☼", "◉", "⌖", "◷", "✧")
+        UiStyle.MONOCHROME -> listOf("■", "◐", "▤", "◷", "···")
+        UiStyle.CYBER_GRID -> listOf("⌘", "⌁", "▦", "◷", "⟐")
+        UiStyle.PAPER_FORECAST -> listOf("I", "II", "III", "IV", "V")
+        UiStyle.MINT_FRESH -> listOf("❋", "♧", "⌖", "◷", "♡")
+        UiStyle.LAVENDER_DREAM -> listOf("✿", "☾", "⌖", "◷", "✧")
+        UiStyle.DESERT_DUSK -> listOf("◒", "♨", "⌖", "◷", "◇")
+        UiStyle.CRYSTAL_GLASS -> listOf("◇", "✧", "⌖", "◷", "◈")
     }
-    Row(modifier.navigationBarsPadding().padding(12.dp).clip(shape)
-        .background(if (style == UiStyle.AMOLED_MINIMAL || style == UiStyle.MONOCHROME) Color.Black else Color(0xE6151827))
-        .border(if (style == UiStyle.NEON_PULSE || style == UiStyle.CYBER_GRID) 1.5.dp else 0.dp, style.spec.border, shape).padding(6.dp)) {
-        navItems.forEachIndexed { index, (icon, name) ->
-            val i = if (index == 0) 0 else index + 1
-            val selectedColor = when (style) {
-                UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
-                UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK -> Color(0xFFFBBF24)
-                UiStyle.MINT_FRESH, UiStyle.FOREST -> Color(0xFF6AEEBF)
-                UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
-                else -> Color(0xFF7DD3FC)
+    val labels = listOf("Home", "UV", "Cities", "Clock", "More")
+    Row(
+        modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(shape)
+            .background(when (style) {
+                UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.DARK_CARDS -> Color.Black
+                UiStyle.DAY_SHEET, UiStyle.LIGHT_CARDS -> Color(0xFFF8FAFC)
+                UiStyle.PAPER_FORECAST -> Color(0xFF29231E)
+                else -> Color(0xE6151827)
+            })
+            .border(if (style == UiStyle.NEON_PULSE || style == UiStyle.CYBER_GRID || style == UiStyle.CRYSTAL_GLASS) 1.5.dp else 0.8.dp,
+                style.spec.border.takeUnless { it == Color.Transparent } ?: accent.copy(alpha = 0.28f), shape)
+            .padding(if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 3.dp else 6.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        icons.forEachIndexed { index, glyph ->
+            val destination = if (index == 0) 0 else index + 1
+            val selected = destination == tab
+            val selectedShape = when (style) {
+                UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> RoundedCornerShape(0.dp)
+                UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> RoundedCornerShape(4.dp)
+                UiStyle.AMOLED_MINIMAL -> RoundedCornerShape(0.dp)
+                else -> RoundedCornerShape(18.dp)
             }
-            Column(Modifier.clip(shape).background(if (i == tab) selectedColor.copy(alpha = 0.22f) else Color.Transparent)
-                .clickable { onTab(i) }.padding(horizontal = 7.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                W(icon, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 12 else 18); W(name, 10)
+            Column(
+                Modifier.weight(1f).clip(selectedShape)
+                    .background(if (selected) accent.copy(alpha = if (style == UiStyle.AMOLED_MINIMAL) 0.2f else 0.18f) else Color.Transparent)
+                    .clickable { onTab(destination) }
+                    .padding(horizontal = 2.dp, vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                W(glyph, if (style == UiStyle.EDITORIAL || style == UiStyle.PAPER_FORECAST) 11 else 19)
+                W(labels[index], 9)
+                if (selected && style in setOf(UiStyle.NEON_PULSE, UiStyle.CYBER_GRID, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST)) {
+                    Box(Modifier.padding(top = 2.dp).width(14.dp).height(2.dp).background(accent))
+                }
             }
         }
     }
@@ -211,86 +272,98 @@ fun Onboarding(onDone: () -> Unit) {
     }
 }
 
-/** UI tab: a preview of every style, tap one to apply it. */
+/** The picker remains open while a style is applied so the active choice stays visible. */
 @Composable
-fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    Box(Modifier.padding(horizontal = 16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            W("Choose your UI", 24)
-            W("${UiStyle.values().size} distinct dashboard designs • tap to apply instantly", 12)
-        }
-    }
-    UiStyle.values().toList().chunked(2).forEach { pair ->
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            pair.forEach { style ->
-                val s = style.spec
-                val shape = RoundedCornerShape(s.radius.coerceAtMost(18).dp)
-                val accent = when (style) {
-                    UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
-                    UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
-                    UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
-                    UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
-                    UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
-                    UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
-                    else -> Color(0xFF7DD3FC)
-                }
-                Column(
-                    Modifier.weight(1f).height(198.dp).clip(RoundedCornerShape(22.dp))
-                        .background(Brush.verticalGradient(s.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
-                        .border(if (style == current) 3.dp else 1.dp, if (style == current) accent else s.border.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
-                        .clickable { onPick(style) }.padding(12.dp),
-                    horizontalAlignment = if (s.leftHero) Alignment.Start else Alignment.CenterHorizontally
-                ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        W(if (style == current) "✓ ACTIVE" else "PREVIEW", 9)
-                        W(when (style) {
-                            UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> "▦"
-                            UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> "▤"
-                            UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS -> "◇"
-                            UiStyle.NEON_PULSE -> "✳"
-                            UiStyle.SOLAR_GLOW, UiStyle.SUNSET -> "☼"
-                            else -> "◉"
-                        }, 14)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        WeatherIcon((style.ordinal * 3) % 100, true, if (s.leftHero) 38.dp else 46.dp)
-                        Column(horizontalAlignment = if (s.leftHero) Alignment.Start else Alignment.CenterHorizontally) {
-                            W(if (style.ordinal % 3 == 0) "31°" else if (style.ordinal % 3 == 1) "24°" else "18°", 26)
-                            W(if (style.ordinal % 2 == 0) "Partly cloudy" else "Clear sky", 9)
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    if (style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID, UiStyle.GRAPH_HOME)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            repeat(3) { index ->
-                                Column(Modifier.weight(1f).height(42.dp).clip(shape).background(s.card).border(1.dp, s.border, shape).padding(5.dp)) {
-                                    W(listOf("UV", "WIND", "AQI")[index], 7)
-                                    W(listOf("5", "12", "42")[index], 12)
-                                }
-                            }
-                        }
-                    } else {
-                        Column(Modifier.fillMaxWidth().clip(shape).background(s.card).border(1.dp, s.border, shape).padding(7.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                W("TODAY", 8); W("H 32°  L 19°", 8)
-                            }
-                            Spacer(Modifier.height(5.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                repeat(4) { index ->
-                                    Box(Modifier.weight(1f).height(if (index % 2 == 0) 7.dp else 12.dp).clip(RoundedCornerShape(4.dp)).background(accent.copy(alpha = 0.75f)))
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        W(style.label, 12)
-                        if (style == current) W("APPLIED ✓", 8)
-                    }
-                }
+fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit) =
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.padding(horizontal = 16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                W("Choose your UI", 24)
+                W("${UiStyle.values().size} dashboard designs • selected style is saved automatically", 12)
             }
-            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+        UiStyle.values().toList().chunked(2).forEach { pair ->
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { style ->
+                    val spec = style.spec
+                    val shape = RoundedCornerShape(spec.radius.coerceAtMost(18).dp)
+                    val accent = when (style) {
+                        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+                        UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
+                        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+                        UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+                        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+                        UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+                        else -> Color(0xFF7DD3FC)
+                    }
+                    Column(
+                        Modifier.weight(1f).height(198.dp).clip(RoundedCornerShape(22.dp))
+                            .background(Brush.verticalGradient(spec.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
+                            .border(if (style == current) 3.dp else 1.dp,
+                                if (style == current) accent else spec.border.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
+                            .clickable { onPick(style) }.padding(12.dp),
+                        horizontalAlignment = if (spec.leftHero) Alignment.Start else Alignment.CenterHorizontally
+                    ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            W(if (style == current) "✓ SELECTED" else "PREVIEW", 9)
+                            W(when (style) {
+                                UiStyle.BOLD_GRID, UiStyle.CYBER_GRID, UiStyle.BENTO -> "▦"
+                                UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> "▤"
+                                UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS -> "◇"
+                                UiStyle.NEON_PULSE -> "✳"
+                                UiStyle.SOLAR_GLOW, UiStyle.SUNSET -> "☼"
+                                UiStyle.FOREST, UiStyle.MINT_FRESH -> "♧"
+                                UiStyle.GRAPH_HOME -> "⌁"
+                                UiStyle.CITY_CARDS -> "▥"
+                                else -> "◉"
+                            }, 14)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            WeatherIcon((style.ordinal * 3) % 100, true, if (spec.leftHero) 38.dp else 46.dp)
+                            Column(horizontalAlignment = if (spec.leftHero) Alignment.Start else Alignment.CenterHorizontally) {
+                                W(if (style.ordinal % 3 == 0) "31°" else if (style.ordinal % 3 == 1) "24°" else "18°", 26)
+                                W(if (style.ordinal % 2 == 0) "Partly cloudy" else "Clear sky", 9)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID, UiStyle.GRAPH_HOME)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                repeat(3) { index ->
+                                    Column(Modifier.weight(1f).height(42.dp).clip(shape).background(spec.card)
+                                        .border(1.dp, spec.border, shape).padding(5.dp)) {
+                                        W(listOf("UV", "WIND", "AQI")[index], 7)
+                                        W(listOf("5", "12", "42")[index], 12)
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(Modifier.fillMaxWidth().clip(shape).background(spec.card)
+                                .border(1.dp, spec.border, shape).padding(7.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    W("TODAY", 8); W("H 32°  L 19°", 8)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    repeat(4) { index ->
+                                        Box(Modifier.weight(1f).height(if (index % 2 == 0) 7.dp else 12.dp)
+                                            .clip(RoundedCornerShape(4.dp)).background(accent.copy(alpha = 0.75f)))
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            W(style.label, 12)
+                            if (style == current) W("ACTIVE ✓", 8)
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text("Done — return to dashboard")
         }
     }
-}
+
