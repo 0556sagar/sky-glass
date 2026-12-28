@@ -417,20 +417,48 @@ fun SkyGlassMainScreen(
 fun GlassContainer(content: @Composable ColumnScope.() -> Unit) {
     val activeStyle = LocalUiStyle.current
     val spec = activeStyle.spec
-    val shape = RoundedCornerShape(spec.radius.dp)
-    val cardModifier = when (activeStyle) {
-        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Modifier.border(1.dp, spec.border, shape)
-        UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> Modifier.border(2.dp, spec.border, shape)
-        else -> Modifier.border(1.dp, spec.border, shape)
+    val radius = when (activeStyle) {
+        UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> 2
+        UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> 7
+        UiStyle.TORONTO, UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> 32
+        else -> spec.radius
+    }
+    val shape = RoundedCornerShape(radius.dp)
+    val surface = when (activeStyle) {
+        UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> Color(0xFF090909)
+        UiStyle.DARK_CARDS -> Color(0xFF222226)
+        UiStyle.EDITORIAL -> Color(0xFF211F1B)
+        UiStyle.PAPER_FORECAST -> Color(0xFF332D27)
+        UiStyle.NEON_PULSE -> Color(0x4422D3EE)
+        UiStyle.CYBER_GRID -> Color(0x5522D3EE)
+        UiStyle.BENTO -> Color(0xFF161D33)
+        UiStyle.TILE_DECK -> Color(0x59201A55)
+        UiStyle.LAVENDER_DREAM -> Color(0x555E3A9E)
+        UiStyle.DESERT_DUSK -> Color(0x557C2D12)
+        UiStyle.MINT_FRESH -> Color(0x5534D399)
+        UiStyle.FOREST -> Color(0x55304725)
+        UiStyle.OCEAN_DEPTH -> Color(0x5538BDF8)
+        UiStyle.SOLAR_GLOW -> Color(0x44F59E0B)
+        else -> spec.card
+    }
+    val stroke = when (activeStyle) {
+        UiStyle.BOLD_GRID, UiStyle.CYBER_GRID, UiStyle.NEON_PULSE -> 2.dp
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> 1.5.dp
+        UiStyle.AMOLED_MINIMAL -> 0.dp
+        else -> 1.dp
+    }
+    val padding = when (activeStyle) {
+        UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> 12.dp
+        UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME -> 14.dp
+        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> 18.dp
+        UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS, UiStyle.ATMOSPHERIC -> 20.dp
+        else -> 16.dp
     }
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(shape)
-            .background(spec.card)
-            .then(cardModifier)
-            .padding(if (activeStyle == UiStyle.BOLD_GRID) 12.dp else 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .clip(shape).background(surface)
+            .then(if (stroke > 0.dp) Modifier.border(stroke, spec.border, shape) else Modifier)
+            .padding(padding),
         content = content
     )
 }
