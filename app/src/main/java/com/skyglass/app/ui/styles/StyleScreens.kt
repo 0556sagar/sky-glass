@@ -217,7 +217,7 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit) = Column(verticalA
     Box(Modifier.padding(horizontal = 16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             W("Choose your UI", 24)
-            W("${UiStyle.values().size} dashboard designs • pick the look you love", 12)
+            W("${UiStyle.values().size} distinct dashboard designs • tap to apply instantly", 12)
         }
     }
     UiStyle.values().toList().chunked(2).forEach { pair ->
@@ -225,27 +225,69 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit) = Column(verticalA
             pair.forEach { style ->
                 val s = style.spec
                 val shape = RoundedCornerShape(s.radius.coerceAtMost(18).dp)
+                val accent = when (style) {
+                    UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+                    UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
+                    UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+                    UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+                    UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+                    UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+                    else -> Color(0xFF7DD3FC)
+                }
                 Column(
-                    Modifier.weight(1f).height(188.dp).clip(RoundedCornerShape(22.dp))
+                    Modifier.weight(1f).height(198.dp).clip(RoundedCornerShape(22.dp))
                         .background(Brush.verticalGradient(s.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
-                        .border(if (style == current) 3.dp else 1.dp, if (style == current) Color.White else s.border.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
+                        .border(if (style == current) 3.dp else 1.dp, if (style == current) accent else s.border.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
                         .clickable { onPick(style) }.padding(12.dp),
                     horizontalAlignment = if (s.leftHero) Alignment.Start else Alignment.CenterHorizontally
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         W(if (style == current) "✓ ACTIVE" else "PREVIEW", 9)
-                        W(if (s.radius >= 28) "◉" else if (s.radius <= 10) "▤" else "◇", 12)
+                        W(when (style) {
+                            UiStyle.BOLD_GRID, UiStyle.CYBER_GRID -> "▦"
+                            UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> "▤"
+                            UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS -> "◇"
+                            UiStyle.NEON_PULSE -> "✳"
+                            UiStyle.SOLAR_GLOW, UiStyle.SUNSET -> "☼"
+                            else -> "◉"
+                        }, 14)
                     }
                     Spacer(Modifier.height(4.dp))
-                    WeatherIcon(2, true, 44.dp)
-                    W("24°", 30)
-                    Box(Modifier.fillMaxWidth().height(36.dp).clip(shape).background(s.card).border(1.dp, s.border, shape).padding(5.dp)) {
-                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            repeat(3) { Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.24f))) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        WeatherIcon((style.ordinal * 3) % 100, true, if (s.leftHero) 38.dp else 46.dp)
+                        Column(horizontalAlignment = if (s.leftHero) Alignment.Start else Alignment.CenterHorizontally) {
+                            W(if (style.ordinal % 3 == 0) "31°" else if (style.ordinal % 3 == 1) "24°" else "18°", 26)
+                            W(if (style.ordinal % 2 == 0) "Partly cloudy" else "Clear sky", 9)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    if (style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID, UiStyle.GRAPH_HOME)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            repeat(3) { index ->
+                                Column(Modifier.weight(1f).height(42.dp).clip(shape).background(s.card).border(1.dp, s.border, shape).padding(5.dp)) {
+                                    W(listOf("UV", "WIND", "AQI")[index], 7)
+                                    W(listOf("5", "12", "42")[index], 12)
+                                }
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth().clip(shape).background(s.card).border(1.dp, s.border, shape).padding(7.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                W("TODAY", 8); W("H 32°  L 19°", 8)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                repeat(4) { index ->
+                                    Box(Modifier.weight(1f).height(if (index % 2 == 0) 7.dp else 12.dp).clip(RoundedCornerShape(4.dp)).background(accent.copy(alpha = 0.75f)))
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    W(style.label, 13)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        W(style.label, 12)
+                        if (style == current) W("APPLIED ✓", 8)
+                    }
                 }
             }
             if (pair.size == 1) Spacer(Modifier.weight(1f))
