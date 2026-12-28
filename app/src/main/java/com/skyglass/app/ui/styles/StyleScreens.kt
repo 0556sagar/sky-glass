@@ -23,6 +23,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.skyglass.app.domain.engine.SkyIntelligenceReport
@@ -56,7 +58,7 @@ fun StyleSwitch(p: UserPreferences, update: Update) = GlassContainer {
 }
 
 @Composable
-fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: UiStyle = UiStyle.CLASSIC) {
+fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: UiStyle = UiStyle.CLASSIC, isPreview: Boolean = false) {
     val accent = when (style) {
         UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
         UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.ORANGE -> Color(0xFFFBBF24)
@@ -111,7 +113,7 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
     }
     val labels = listOf("Home", "UI Style", "Cities", "Clock", "More")
     Row(
-        modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
+        (if (isPreview) modifier else modifier.navigationBarsPadding()).padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(shape)
             .background(when (style) {
                 UiStyle.AMOLED_MINIMAL, UiStyle.MONOCHROME, UiStyle.DARK_CARDS -> Color.Black
@@ -136,7 +138,7 @@ fun StyleBottomBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, style: Ui
             Column(
                 Modifier.weight(1f).clip(selectedShape)
                     .background(if (selected) accent.copy(alpha = if (style == UiStyle.AMOLED_MINIMAL) 0.2f else 0.18f) else Color.Transparent)
-                    .clickable { onTab(destination) }
+                    .clickable(enabled = !isPreview) { onTab(destination) }
                     .padding(horizontal = 2.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -289,6 +291,11 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
         selectedStyleRequester.bringIntoView()
     }
 
+    // A single realistic sample data set is shared by all previews. The previews
+    // below render the same dashboard composables used after a style is selected.
+    val previewBundle = remember { createStylePreviewBundle() }
+    val previewPrefs = remember { UserPreferences() }
+
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -314,63 +321,33 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
                     }
                     Column(
                         (if (style == current) Modifier.bringIntoViewRequester(selectedStyleRequester) else Modifier)
-                            .weight(1f).height(198.dp).clip(RoundedCornerShape(22.dp))
+                            .weight(1f).height(232.dp).clip(RoundedCornerShape(spec.radius.coerceIn(4, 22).dp))
                             .background(Brush.verticalGradient(spec.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
-                            .border(if (style == current) 3.dp else 1.dp,
-                                if (style == current) accent else spec.border.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
-                            .clickable { onPick(style) }.padding(12.dp),
-                        horizontalAlignment = if (spec.leftHero) Alignment.Start else Alignment.CenterHorizontally
+                            .border(
+                                if (style == current) 3.dp else 1.dp,
+                                if (style == current) accent else spec.border.copy(alpha = 0.75f),
+                                RoundedCornerShape(spec.radius.coerceIn(4, 22).dp)
+                            )
+                            .clickable { onPick(style) }
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            W(if (style == current) "✓ SELECTED" else "PREVIEW", 9)
-                            W(when (style) {
-                                UiStyle.BOLD_GRID, UiStyle.CYBER_GRID, UiStyle.BENTO -> "▦"
-                                UiStyle.PAPER_FORECAST, UiStyle.EDITORIAL -> "▤"
-                                UiStyle.FROSTED, UiStyle.CRYSTAL_GLASS -> "◇"
-                                UiStyle.NEON_PULSE -> "✳"
-                                UiStyle.SOLAR_GLOW, UiStyle.SUNSET -> "☼"
-                                UiStyle.FOREST, UiStyle.MINT_FRESH -> "♧"
-                                UiStyle.GRAPH_HOME -> "⌁"
-                                UiStyle.CITY_CARDS -> "▥"
-                                else -> "◉"
-                            }, 14)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            W(if (style == current) "✓ SELECTED" else "LIVE PREVIEW", 9)
+                            W(style.label.uppercase(), 8)
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            WeatherIcon((style.ordinal * 3) % 100, true, if (spec.leftHero) 38.dp else 46.dp)
-                            Column(horizontalAlignment = if (spec.leftHero) Alignment.Start else Alignment.CenterHorizontally) {
-                                W(if (style.ordinal % 3 == 0) "31°" else if (style.ordinal % 3 == 1) "24°" else "18°", 26)
-                                W(if (style.ordinal % 2 == 0) "Partly cloudy" else "Clear sky", 9)
-                            }
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            DashboardStylePreview(style, previewBundle, previewPrefs)
                         }
-                        Spacer(Modifier.height(8.dp))
-                        if (style in setOf(UiStyle.BOLD_GRID, UiStyle.BENTO, UiStyle.TILE_DECK, UiStyle.CYBER_GRID, UiStyle.GRAPH_HOME)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                repeat(3) { index ->
-                                    Column(Modifier.weight(1f).height(42.dp).clip(shape).background(spec.card)
-                                        .border(1.dp, spec.border, shape).padding(5.dp)) {
-                                        W(listOf("UV", "WIND", "AQI")[index], 7)
-                                        W(listOf("5", "12", "42")[index], 12)
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(Modifier.fillMaxWidth().clip(shape).background(spec.card)
-                                .border(1.dp, spec.border, shape).padding(7.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    W("TODAY", 8); W("H 32°  L 19°", 8)
-                                }
-                                Spacer(Modifier.height(5.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    repeat(4) { index ->
-                                        Box(Modifier.weight(1f).height(if (index % 2 == 0) 7.dp else 12.dp)
-                                            .clip(RoundedCornerShape(4.dp)).background(accent.copy(alpha = 0.75f)))
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             W(style.label, 12)
                             if (style == current) W("ACTIVE ✓", 8)
                         }
@@ -383,4 +360,178 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
             Text("Done — return to dashboard")
         }
     }
+}
+
+
+/**
+ * Renders the actual dashboard hero/forecast composables in a compact viewport.
+ * Only the density is reduced; the layout branches, card shapes, typography,
+ * navigation bar and forecast components remain the real production UI.
+ */
+@Composable
+private fun DashboardStylePreview(style: UiStyle, bundle: WeatherBundle, prefs: UserPreferences) {
+    val baseDensity = LocalDensity.current
+    BoxWithConstraints(
+        Modifier.fillMaxSize()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                Brush.verticalGradient(
+                    style.spec.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))
+                )
+            )
+    ) {
+        val scale = (maxWidth.value / 360f).coerceIn(0.34f, 0.52f)
+        val previewDensity = remember(baseDensity, scale) {
+            Density(baseDensity.density * scale, baseDensity.fontScale * scale)
+        }
+        Box(Modifier.fillMaxSize()) {
+            SceneLayer(style.spec.scene, true)
+            CompositionLocalProvider(
+                LocalUiStyle provides style,
+                LocalDensity provides previewDensity
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (style == UiStyle.CLASSIC) {
+                        ClassicDashboardPreview(bundle, prefs)
+                    } else {
+                        LayoutTop(bundle, prefs, style, emptyList()) { }
+                        Spacer(Modifier.height(10.dp))
+                        StyleForecast(bundle, prefs, style)
+                    }
+                }
+                StyleBottomBar(
+                    tab = 0,
+                    onTab = { },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    style = style,
+                    isPreview = true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicDashboardPreview(bundle: WeatherBundle, prefs: UserPreferences) {
+    val current = bundle.current
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        W(F.getWmoEmoji(current.weatherCode, current.isDay), 46)
+        Text(
+            F.formatTemp(current.tempC, prefs.tempUnit, true),
+            color = Color.White,
+            fontSize = 72.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Light
+        )
+        W(F.getWmoCondition(current.weatherCode, prefs.language), 15)
+        W("Feels like ${F.formatTemp(current.feelsLikeC, prefs.tempUnit)}", 11)
+        Spacer(Modifier.height(4.dp))
+        W("● LIVE", 9)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            W("H ${F.formatTemp(bundle.daily.first().maxTempC, prefs.tempUnit)}", 10)
+            W("L ${F.formatTemp(bundle.daily.first().minTempC, prefs.tempUnit)}", 10)
+            W(F.formatWind(current.windSpeedKmh, prefs.windUnit), 10)
+        }
+        GlassContainer {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                bundle.hourly.take(4).forEach { hour ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        W(F.formatEpochTime(hour.epochSeconds, prefs.use24Hour), 9)
+                        W(F.getWmoEmoji(hour.weatherCode, hour.isDay), 15)
+                        W(F.formatTemp(hour.tempC, prefs.tempUnit), 10)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Deterministic-looking sample conditions for style previews; no network is used. */
+private fun createStylePreviewBundle(): WeatherBundle {
+    val now = System.currentTimeMillis() / 1000L
+    val dayStart = now - (now % 86400L)
+    val hourly = (0..71).map { index ->
+        val hour = (index % 24)
+        val daylight = hour in 6..18
+        val temperature = 22.0 + 5.0 * kotlin.math.sin((hour - 6) * Math.PI / 12.0)
+        HourlyPoint(
+            timeIso = "",
+            epochSeconds = dayStart + index * 3600L,
+            tempC = temperature,
+            feelsLikeC = temperature + 1.0,
+            precipProbPercent = if (hour in 15..18) 35 else 10 + (hour % 4) * 5,
+            precipMm = 0.0,
+            weatherCode = when {
+                hour in 15..17 -> 61
+                hour in 10..14 -> 2
+                else -> 1
+            },
+            windSpeedKmh = 12.0 + (hour % 5),
+            uvIndex = if (daylight) 5.0 else 0.0,
+            cloudCoverPercent = if (hour in 15..17) 70 else 30,
+            isDay = daylight
+        )
+    }
+    val daily = (0..13).map { index ->
+        val start = dayStart + index * 86400L
+        DailyPoint(
+            dateIso = start.toString(),
+            minTempC = 17.0 + (index % 3),
+            maxTempC = 29.0 + (index % 4),
+            weatherCode = if (index % 4 == 2) 61 else 2,
+            precipProbMax = if (index % 4 == 2) 45 else 15,
+            precipSumMm = if (index % 4 == 2) 2.0 else 0.0,
+            windSpeedMaxKmh = 18.0 + (index % 5),
+            uvIndexMax = 5.0 + (index % 3),
+            sunriseIso = (start + 6 * 3600L).toString(),
+            sunsetIso = (start + 18 * 3600L).toString(),
+            daylightSeconds = 43200.0
+        )
+    }
+    return WeatherBundle(
+        locationName = "Sample City",
+        latitude = 28.6,
+        longitude = 77.2,
+        lastUpdatedEpochMillis = System.currentTimeMillis(),
+        current = CurrentWeather(
+            tempC = 27.0,
+            feelsLikeC = 29.0,
+            humidityPercent = 48,
+            windSpeedKmh = 14.0,
+            windGustsKmh = 22.0,
+            windDirectionDeg = 245,
+            pressureHpa = 1013.0,
+            surfacePressureHpa = 1008.0,
+            pressureTrend3h = 0.4,
+            uvIndex = 5.0,
+            visibilityKm = 10.0,
+            dewPointC = 15.0,
+            cloudCoverPercent = 35,
+            precipMm = 0.0,
+            weatherCode = 2,
+            isDay = true
+        ),
+        hourly = hourly,
+        daily = daily,
+        airQuality = AirQualityData(
+            usAqi = 42,
+            cpcbAqi = 38,
+            pm25 = 14.0,
+            pm10 = 28.0,
+            o3 = 22.0,
+            no2 = 9.0,
+            so2 = 3.0,
+            co = 0.3,
+            dustUgM3 = 12.0
+        )
+    )
 }
