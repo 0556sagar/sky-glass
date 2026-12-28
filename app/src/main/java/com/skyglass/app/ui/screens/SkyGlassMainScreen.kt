@@ -66,6 +66,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.skyglass.app.domain.engine.SkyIntelligenceReport
 import com.skyglass.app.domain.model.*
 import com.skyglass.app.ui.components.InteractiveTempRainComboCard
+import com.skyglass.app.ui.components.AtmosphereSnapshotCard
 import com.skyglass.app.ui.components.PollenAndAllergyCard
 import com.skyglass.app.ui.components.WeeklySummaryAndDiagnosticsCard
 import com.skyglass.app.ui.viewmodel.SkyGlassViewModel
@@ -289,6 +290,9 @@ fun SkyGlassMainScreen(
                     if (uiStyle != UiStyle.CLASSIC) item { StyleForecast(bundle, prefs, uiStyle) }
 
                     item { CurrentDetailsCard(bundle, prefs) }
+
+                    // Live comfort, air and daylight summary
+                    item { AtmosphereSnapshotCard(bundle = bundle, prefs = prefs) }
 
                     // 5. Interactive 24H Temp + Rain Combo Graph
                     item {
