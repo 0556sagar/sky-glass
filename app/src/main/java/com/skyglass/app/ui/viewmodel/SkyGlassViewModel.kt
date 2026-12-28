@@ -44,6 +44,11 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
     val uiState: StateFlow<SkyGlassUiState> = _uiState.asStateFlow()
 
     private var searchJob: Job? = null
+    private var refreshJob: Job? = null
+
+    private fun sameLocation(a: WeatherBundle?, city: SavedCity): Boolean =
+        a != null && kotlin.math.abs(a.latitude - city.latitude) < 0.05 &&
+            kotlin.math.abs(a.longitude - city.longitude) < 0.05
 
     init {
         viewModelScope.launch {
@@ -58,7 +63,15 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
                 Triple(prefs, cities, cached)
             }.collect { (prefs, cities, cached) ->
                 _uiState.update { state ->
-                    val currentWeather = state.weather ?: cached?.copy(isOfflineCache = true)
+                    val currentWeather = when {
+                        state.weather == null -> cached?.copy(isOfflineCache = true)
+                        cached != null &&
+                            kotlin.math.abs(cached.latitude - state.weather.latitude) < 0.05 &&
+                            kotlin.math.abs(cached.longitude - state.weather.longitude) < 0.05 &&
+                            cached.lastUpdatedEpochMillis > state.weather.lastUpdatedEpochMillis ->
+                            cached.copy(isOfflineCache = true)
+                        else -> state.weather
+                    }
                     val report = currentWeather?.let { buildSkyReport(it, prefs) }
                     state.copy(
                         preferences = prefs,
@@ -74,7 +87,8 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshWeather(isManualRefresh: Boolean = true) {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = it.weather == null,
@@ -148,6 +162,21 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
                 )
             }
 
+            // Never keep showing another city's weather while this location is loading.
+            val matchingCache = store.cachedWeatherFlow.first()?.takeIf { sameLocation(it, targetCity) }
+            _uiState.update { state ->
+                val visibleWeather = when {
+                    state.weather != null && sameLocation(state.weather, targetCity) -> state.weather
+                    else -> matchingCache?.copy(isOfflineCache = true)
+                }
+                state.copy(
+                    weather = visibleWeather,
+                    skyReport = visibleWeather?.let { buildSkyReport(it, state.preferences) },
+                    isLoading = visibleWeather == null,
+                    isRefreshing = isManualRefresh,
+                    errorMessage = null
+                )
+            }
             fetchWithBackoff(targetCity)
         }
     }
@@ -186,7 +215,7 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
 
         // Network failed -> keep cached data with offline banner, or surface explicit error
         _uiState.update { state ->
-            val cached = state.weather?.copy(isOfflineCache = true)
+            val cached = state.weather?.takeIf { sameLocation(it, city) }?.copy(isOfflineCache = true)
             state.copy(
                 isLoading = false,
                 isRefreshing = false,
@@ -228,7 +257,7 @@ class SkyGlassViewModel(application: Application) : AndroidViewModel(application
             store.addSavedCity(city)
             store.setActiveCity(city)
             store.updatePreferences { it.copy(useGps = false) }
-            _uiState.update { it.copy(searchResults = emptyList()) }
+            _uiState.update { it.copy(searchResults = emptyList(), weather = null, skyReport = null, isLoading = true) }
             refreshWeather(isManualRefresh = true)
         }
     }
