@@ -85,6 +85,7 @@ fun SkyGlassMainScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    val screenScope = rememberCoroutineScope()
 
     var showCityDialog by remember { mutableStateOf(initialRoute == "cities") }
     var showSettingsSheet by remember { mutableStateOf(false) }
@@ -234,7 +235,7 @@ fun SkyGlassMainScreen(
                                     selectedPack = SkyThemePack.DEFAULT
                                     viewModel.updatePreferences { it.copy(uiStyle = picked) }
                                     tab = 0
-                                    listState.animateScrollToItem(0)
+                                    screenScope.launch { listState.animateScrollToItem(0) }
                                 }
                                 2 -> UvScreen(bundle, prefs)
                                 3 -> CitiesScreen(state.savedCities, bundle, { viewModel.selectManualCity(it); tab = 0 }) { showCityDialog = true }
