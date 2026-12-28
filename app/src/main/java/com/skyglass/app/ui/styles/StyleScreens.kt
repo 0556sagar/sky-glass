@@ -10,8 +10,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -295,19 +298,14 @@ fun Onboarding(onDone: () -> Unit) {
 /** The picker keeps the currently selected style in view, including after reopening it. */
 @Composable
 fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit) {
-    val selectedStyleRequester = remember { BringIntoViewRequester() }
-
-    // Ask the parent LazyColumn to reveal the real selected card bounds.
-    // This avoids guessed row heights and works after changing or reopening styles.
-    LaunchedEffect(current) {
-        androidx.compose.runtime.withFrameNanos { }
-        selectedStyleRequester.bringIntoView()
-    }
-
-    // A single realistic sample data set is shared by all previews. The previews
-    // below render the same dashboard composables used after a style is selected.
+    // The picker can contain many expensive, real dashboard previews. A lazy grid
+    // composes only the visible cards instead of building every preview on entry.
+    val styles = remember { UiStyle.values().toList() }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = current.ordinal)
     val previewBundle = remember { createStylePreviewBundle() }
     val previewPrefs = remember { UserPreferences() }
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val gridHeight = (screenHeight * 0.58f).toInt().coerceIn(320, 560).dp
 
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -315,66 +313,78 @@ fun StylesScreen(current: UiStyle, onPick: (UiStyle) -> Unit, onDone: () -> Unit
         Box(Modifier.padding(horizontal = 16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 W("Choose your UI", 24)
-                W("${UiStyle.values().size} dashboard designs • selected style is saved automatically", 12)
+                W("${styles.size} dashboard designs • selected style is saved automatically", 12)
             }
         }
-        UiStyle.values().toList().chunked(2).forEach { pair ->
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { style ->
-                    val spec = style.spec
-                    val shape = RoundedCornerShape(spec.radius.coerceAtMost(18).dp)
-                    val accent = when (style) {
-                        UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
-                        UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
-                        UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
-                        UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
-                        UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
-                        UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
-                        else -> Color(0xFF7DD3FC)
-                    }
-                    Column(
-                        (if (style == current) Modifier.bringIntoViewRequester(selectedStyleRequester) else Modifier)
-                            .weight(1f).height(232.dp).clip(RoundedCornerShape(spec.radius.coerceIn(4, 22).dp))
-                            .background(Brush.verticalGradient(spec.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))))
-                            .border(
-                                if (style == current) 3.dp else 1.dp,
-                                if (style == current) accent else spec.border.copy(alpha = 0.75f),
-                                RoundedCornerShape(spec.radius.coerceIn(4, 22).dp)
-                            )
-                            .clickable { onPick(style) }
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            state = gridState,
+            modifier = Modifier.fillMaxWidth().height(gridHeight),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(
+                items = styles,
+                key = { it.name }
+            ) { style ->
+                val spec = style.spec
+                val accent = when (style) {
+                    UiStyle.NEON_PULSE, UiStyle.CYBER_GRID -> Color(0xFF22D3EE)
+                    UiStyle.SOLAR_GLOW, UiStyle.DESERT_DUSK, UiStyle.SUNSET -> Color(0xFFFBBF24)
+                    UiStyle.MINT_FRESH, UiStyle.FOREST, UiStyle.OCEAN_DEPTH -> Color(0xFF6AEEBF)
+                    UiStyle.LAVENDER_DREAM, UiStyle.AURORA, UiStyle.COZY_HOUSE -> Color(0xFFC4B5FD)
+                    UiStyle.EDITORIAL, UiStyle.PAPER_FORECAST -> Color(0xFFE8C468)
+                    UiStyle.MONOCHROME, UiStyle.AMOLED_MINIMAL -> Color(0xFFE5E5E5)
+                    else -> Color(0xFF7DD3FC)
+                }
+                val cardShape = RoundedCornerShape(spec.radius.coerceIn(4, 22).dp)
+
+                Column(
+                    Modifier.fillMaxWidth()
+                        .height(232.dp)
+                        .clip(cardShape)
+                        .background(Brush.verticalGradient(
+                            spec.bg ?: listOf(Color(0xFF0284C7), Color(0xFF1E3A8A))
+                        ))
+                        .border(
+                            if (style == current) 3.dp else 1.dp,
+                            if (style == current) accent else spec.border.copy(alpha = 0.75f),
+                            cardShape
+                        )
+                        .clickable { onPick(style) }
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            W(if (style == current) "✓ SELECTED" else "LIVE PREVIEW", 9)
-                            W(style.label.uppercase(), 8)
-                        }
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            DashboardStylePreview(style, previewBundle, previewPrefs) { onPick(style) }
-                        }
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            W(style.label, 12)
-                            if (style == current) W("ACTIVE ✓", 8)
-                        }
+                        W(if (style == current) "✓ SELECTED" else "LIVE PREVIEW", 9)
+                        W(style.label.uppercase(), 8)
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        DashboardStylePreview(style, previewBundle, previewPrefs) { onPick(style) }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        W(style.label, 12)
+                        if (style == current) W("ACTIVE ✓", 8)
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text("Done — return to dashboard")
         }
     }
 }
-
 
 /**
  * Renders the actual dashboard hero/forecast composables in a compact viewport.
